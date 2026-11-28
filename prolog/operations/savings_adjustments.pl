@@ -5,6 +5,7 @@
 :- ensure_loaded('auxiliary methods/historial').
 :- ensure_loaded('auxiliary methods/list_auxiliaries_methods').
 :- ensure_loaded('savings').
+:- ensure_loaded('persistence/persistence_savings_adjustments').
 
 %====================================================================================================================================
 %  EXISTE EL AJUSTE?
@@ -18,13 +19,15 @@ exist_adjustment(Year, Month, Day, Amount, N):-
 % CREAR UN NUEVO CAMBIO
 %====================================================================================================================================
 change_saving(Year, Month, Day, Amount):-
-    assert(savings_adjustments(Year, Month, Day, Amount)).
+    assert(savings_adjustments(Year, Month, Day, Amount)),
+    save_savings_adjustments.
 
 %====================================================================================================================================
 % ELIMINAR UN CAMBIO
 %====================================================================================================================================
 delete_savings_adjustments(Year, Month, Day, Amount):-
-    once(retract(savings_adjustments(Year, Month, Day, Amount))).
+    once(retract(savings_adjustments(Year, Month, Day, Amount))),
+    save_savings_adjustments.
 
 %====================================================================================================================================
 % HISTORIALES

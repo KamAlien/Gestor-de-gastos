@@ -13,9 +13,10 @@ save_expenses:-
     save_expenses(File).
 
 save_expenses(File):-
-    setup_and_call_cleanup(open(File, write, Stream, [encoding(utf8)]),
+    ensure_parent_directory(File),
+    setup_call_cleanup(open(File, write, Stream, [encoding(utf8)]),
     forall(expenses(Year, Month, Day, Description, Amount, Category, General),
-    portray_clause(Stream, expenses(Year, Month, Day, Description, Amount, Category, General))),
+        portray_clause(Stream, expenses(Year, Month, Day, Description, Amount, Category, General))),
     close(Stream)).
 
 load_expenses:-
