@@ -53,11 +53,13 @@ up_ahorro_at_zero :-
 % deja un contenido conocido en el archivo para saber si alguien lo reescribio
 up_mark_files :-
     categories_file(C), pf_write_facts(C, [marker(categories)]),
-    expenses_file(E), pf_write_facts(E, [marker(expenses)]).
+    expenses_file(E), pf_write_facts(E, [marker(expenses)]),
+    classification_file(R), pf_write_facts(R, [marker(classification)]).
 
 up_files_untouched :-
     categories_file(C), pf_read_facts(C, [marker(categories)]),
-    expenses_file(E), pf_read_facts(E, [marker(expenses)]).
+    expenses_file(E), pf_read_facts(E, [marker(expenses)]),
+    classification_file(R), pf_read_facts(R, [marker(classification)]).
 
 up_saved_categories(Terms) :- categories_file(F), pf_read_facts(F, Terms).
 up_saved_expenses(Terms)   :- expenses_file(F), pf_read_facts(F, Terms).
@@ -96,7 +98,8 @@ test(saves_the_categories_file, [setup(up_fixture)]) :-
 
 test(does_not_touch_the_expenses_file, [setup(up_fixture)]) :-
     create_category(viajes, "Para viajar"),
-    expenses_file(E), pf_read_facts(E, [marker(expenses)]).
+    expenses_file(E), pf_read_facts(E, [marker(expenses)]),
+    classification_file(R), pf_read_facts(R, [marker(classification)]).
 
 test(is_deterministic, [setup(up_fixture)]) :-
     findall(x, create_category(viajes, "Para viajar"), L),
@@ -124,10 +127,10 @@ test(fails_with_unbound_arguments, [setup(up_fixture)]) :-
 test(ahorro_cannot_be_created_twice, [setup(up_fixture)]) :-
     up_fails_without_changes(create_category(ahorro, "Otra vez")).
 
-test(ahorro_can_be_created_again_after_deleting_it, [setup((up_fixture, up_ahorro_at_zero))]) :-
-    delete_category(ahorro),
-    create_category(ahorro, "De nuevo"),
-    once(categories(ahorro, "De nuevo", 0)).
+% ahorro solo existe la que viene por defecto: aunque ya no este en memoria, no se puede crear otra
+test(ahorro_cannot_be_created_even_if_it_is_not_there, [setup(up_fixture)]) :-
+    retractall(categories(ahorro, _, _)),
+    up_fails_without_changes(create_category(ahorro, "De nuevo")).
 
 :- end_tests(create_category).
 
@@ -160,8 +163,23 @@ test(rename_updates_the_three_kinds_of_rules, [setup(up_fixture)]) :-
     pf_facts(general_description_category/2, G), msort(G, GS),
     GS == [general_description_category("alquiler", basico), general_description_category("salidas", deseo)].
 
+test(rename_saves_the_rules_in_their_file, [setup(up_fixture)]) :-
+    update_category(necesidad, basico, "Lo basico"),
+    classification_file(F), pf_read_facts(F, Saved), msort(Saved, A),
+    pf_facts(text_rule/2, T), pf_facts(context_exception/3, C), pf_facts(general_description_category/2, G),
+    append([T, C, G], Memory), msort(Memory, B),
+    A == B,
+    \+ memberchk(text_rule("pan", necesidad), Saved).
+
+test(rename_survives_a_restart, [setup(up_fixture)]) :-
+    update_category(necesidad, basico, "Lo basico"),
+    cl_clear,
+    load_classification,
+    pf_facts(text_rule/2, T), msort(T, TS),
+    TS == [text_rule("cine", deseo), text_rule("pan", basico)].
+
 test(rename_does_not_touch_other_categories_rules, [setup(up_fixture)]) :-
-    update_category(ahorro, reserva, "Reserva"),
+    update_category(extra, reserva, "Reserva"),
     pf_facts(text_rule/2, T), length(T, 2),
     \+ text_rule(_, reserva).
 
@@ -296,9 +314,8 @@ test(fails_if_it_does_not_exist, [setup(up_fixture)]) :-
 test(fails_with_an_unbound_name, [setup(up_fixture)]) :-
     up_fails_without_changes(delete_category(_)).
 
-test(ahorro_can_be_deleted_once_it_has_zero_percent, [setup((up_fixture, up_ahorro_at_zero))]) :-
-    delete_category(ahorro),
-    \+ categories(ahorro, _, _).
+test(ahorro_cannot_be_deleted_even_with_zero_percent, [setup((up_fixture, up_ahorro_at_zero))]) :-
+    up_fails_without_changes(delete_category(ahorro)).
 
 :- end_tests(delete_category).
 
@@ -328,14 +345,15 @@ test(percent_zero_is_allowed, [setup(up_fixture)]) :-
     change_percents([necesidad-70, ahorro-0]),
     once(categories(ahorro, "Ahorro", 0)).
 
-test(after_zero_the_category_can_be_deleted, [setup(up_fixture)]) :-
+test(ahorro_stays_even_after_it_is_set_to_zero, [setup(up_fixture)]) :-
     change_percents([necesidad-70, ahorro-0]),
-    delete_category(ahorro),
-    \+ categories(ahorro, _, _).
+    \+ delete_category(ahorro),
+    once(categories(ahorro, "Ahorro", 0)).
 
 test(does_not_touch_the_expenses_file, [setup(up_fixture)]) :-
     change_percents([necesidad-60, deseo-20]),
-    expenses_file(E), pf_read_facts(E, [marker(expenses)]).
+    expenses_file(E), pf_read_facts(E, [marker(expenses)]),
+    classification_file(R), pf_read_facts(R, [marker(classification)]).
 
 test(fails_with_only_one_category, [setup(up_fixture)]) :-
     up_fails_without_changes(change_percents([necesidad-100])).

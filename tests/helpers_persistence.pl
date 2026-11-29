@@ -12,13 +12,16 @@
 %:- ensure_loaded('../prolog/operations/persistence/persistence_savings_adjustments').
 %:- ensure_loaded('../prolog/operations/persistence/persistence_savings_percents').
 %:- ensure_loaded('../prolog/operations/persistence/persistence_transfers').
+:- ensure_loaded('../prolog/operations/persistence/persistence_classification').
+:- ensure_loaded('../prolog/operations/persistence/persistence_all').
 
 %-----------------------------------------------------------------------------------------
 % 1. AISLAR LOS ARCHIVOS REALES: se llama UNA vez al principio de tests.pl.
 %    Desde ahi, save_* y load_* trabajan con archivos temporales y nunca tocan data/.
 %-----------------------------------------------------------------------------------------
 pf_file_predicates([categories_file, expenses_file, incomes_file, savings_accounts_file,
-                    savings_adjustments_file, savings_percents_file, transfers_file]).
+                    savings_adjustments_file, savings_percents_file, transfers_file,
+                    classification_file]).
 
 isolate_data_files :-
     pf_file_predicates(Names),
