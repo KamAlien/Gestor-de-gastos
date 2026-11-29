@@ -11,6 +11,7 @@
 %=========================================================================================================================================================================================================================================================================
 valid_create_category(Category, Description):-
     valid_arguments(Category, Description),
+    Category \== ahorro,
     category_not_exist(Category).
 
 valid_update_category(Old_Category, New_Category, New_Description):-
@@ -21,11 +22,13 @@ valid_update_category(Old_Category, New_Category, New_Description):-
     valid_new_name(Old_Category, New_Category).
 
 valid_new_name(Same, Same):- !.
-valid_new_name(_, New_Category):-
+valid_new_name(Old_Category, New_Category):-
+    Old_Category \== ahorro,
     category_not_exist(New_Category).
 
 valid_delete_category(Category):-
     category_exist(Category),
+    Category \== ahorro,
     categories(Category, _, Percent),
     Percent =:= 0,
     category_unused(Category).

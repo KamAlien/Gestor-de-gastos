@@ -1,6 +1,8 @@
 %===========================================================================
 % VALIDAR QUE LAS OPERACIONES DE PONER INGRESOS, GASTOS O AJUSTAR AHORRO
 %===========================================================================
+:- ensure_loaded('../datos').
+
 %============================================================================
 % VALIDACIONES
 %============================================================================
@@ -26,7 +28,7 @@ valid_expenses(Year, Month, Day, Description, Amount, Category, General_Descript
     string(General_Description),
     General_Description \== "",
     general_validation(Year, Month, Day, Description, Amount),
-    expenses_type(Category).
+    categories(Category, _, _).
 
 % VALIDAR UN CAMBIO EN EL AHORRO.
 valid_changes_saving(Year, Month, Day, Amount):-
