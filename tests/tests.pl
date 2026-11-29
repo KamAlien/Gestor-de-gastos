@@ -18,7 +18,7 @@
 :- ensure_loaded('prolog/rules/operations/test_savings_accounts').
 :- ensure_loaded('prolog/rules/operations/test_category').
 :- ensure_loaded('prolog/rules/operations/test_classification').
-
+:- ensure_loaded('prolog/rules/operations/test_date').
 
 % operaciones
 %:- ensure_loaded('prolog/operations/test_user').

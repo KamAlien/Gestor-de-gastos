@@ -24,5 +24,8 @@ days_in_month(_, 12, 31).
 
 % UN DIA ES VALIDO SI ESTA ENTRE 1 Y LOS DIAS QUE TIENE ESE MES
 valid_day(Year, Month, Day) :-
+    integer(Year),
+    integer(Month),
+    integer(Day),
     days_in_month(Year, Month, Days),
     between(1, Days, Day).

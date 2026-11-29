@@ -2,16 +2,28 @@
 :- ensure_loaded(persistence_categories).
 :- ensure_loaded(persistence_expenses).
 :- ensure_loaded(persistence_incomes).
+:- ensure_loaded(persistence_saving_percent).
+:- ensure_loaded(persistence_savings_accounts).
+:- ensure_loaded(persistence_savings_adjustments).
+:- ensure_loaded(persistence_transfer).
 :- ensure_loaded(persistence_classification).
 
 load_all_data:-
     load_categories,
     load_expenses,
     load_incomes,
+    load_savings_accounts,
+    load_savings_percents,
+    load_transfer,
+    load_savings_adjustments,
     load_classification.
 
 save_all_data:-
     save_categories,
     save_expenses,
     save_incomes,
+    save_savings_accounts,
+    save_savings_percents,
+    save_transfer,
+    save_savings_adjustments,
     save_classification.

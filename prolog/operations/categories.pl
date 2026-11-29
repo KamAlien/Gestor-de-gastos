@@ -33,6 +33,7 @@ update_category(Old, New, New_Description):-
     assertz(categories(New, New_Description, Percent)),
     save_categories,
     save_expenses,
+    save_savings_accounts,
     save_classification.
 
 
