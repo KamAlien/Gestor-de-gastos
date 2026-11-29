@@ -2,52 +2,10 @@
 %=========================================================================================
 % PRUEBAS DE prolog/rules/valid_register_operations.pl
 % (supone: valid_day/3 valida fechas reales; income_type/1 e expenses_type/1 definen las categorias)
+% Las pruebas de leap_year/1, days_in_month/3 y valid_day/3 estan en
+% tests/prolog/rules/operations/test_date.pl, porque viven en rules/operations/date.pl.
 %=========================================================================================
 :- ensure_loaded('../../../prolog/rules/valid_register_operations').
-
-%--------------------------------------------------------------------------
-% leap_year/1 : anio bisiesto
-%--------------------------------------------------------------------------
-:- begin_tests(leap_year).
-
-test(divisible_by_4, [nondet])           :- leap_year(2028).
-test(century_divisible_by_400, [nondet]) :- leap_year(2000).
-test(century_not_by_400, [fail])         :- leap_year(1900).
-test(normal_year, [fail])                :- leap_year(2026).
-
-:- end_tests(leap_year).
-
-%--------------------------------------------------------------------------
-% days_in_month/3 : dias de cada mes (all = exactamente una respuesta)
-%--------------------------------------------------------------------------
-:- begin_tests(days_in_month).
-
-test(january, all(D == [31]))              :- days_in_month(2026, 1, D).
-test(february_normal, all(D == [28]))      :- days_in_month(2026, 2, D).
-test(february_leap, all(D == [29]))        :- days_in_month(2028, 2, D).
-test(february_1900, all(D == [28]))        :- days_in_month(1900, 2, D).
-test(february_2000, all(D == [29]))        :- days_in_month(2000, 2, D).
-test(april, all(D == [30]))                :- days_in_month(2026, 4, D).
-test(august, all(D == [31]))               :- days_in_month(2026, 8, D).
-test(december, all(D == [31]))             :- days_in_month(2026, 12, D).
-test(month_13, [fail])                     :- days_in_month(2026, 13, _).
-test(month_0, [fail])                      :- days_in_month(2026, 0, _).
-
-:- end_tests(days_in_month).
-
-%--------------------------------------------------------------------------
-% valid_day/3 : el dia existe en ese mes y anio?
-%--------------------------------------------------------------------------
-:- begin_tests(valid_day).
-
-test(day_31_march)                    :- valid_day(2026, 3, 31).
-test(day_31_april, [fail])            :- valid_day(2026, 4, 31).
-test(feb_29_leap, [nondet])           :- valid_day(2028, 2, 29).
-test(feb_29_not_leap, [fail])         :- valid_day(2026, 2, 29).
-test(day_zero, [fail])                :- valid_day(2026, 3, 0).
-test(month_13, [fail])                :- valid_day(2026, 13, 1).
-
-:- end_tests(valid_day).
 
 %--------------------------------------------------------------------------
 % general_validation/5 : lo comun a ingresos y gastos
@@ -66,6 +24,8 @@ test(year_as_string, [fail])           :- general_validation("2026", 3, 9, "Cine
 test(month_as_text, [fail])            :- general_validation(2026, "marzo", 9, "Cine", 50).
 test(day_as_text, [fail])              :- general_validation(2026, 3, "9", "Cine", 50).
 test(impossible_date, [fail])          :- general_validation(2026, 2, 30, "Cine", 50).
+test(leap_date_is_accepted, [nondet])  :- general_validation(2028, 2, 29, "Cine", 50).
+test(feb_29_in_a_normal_year, [fail])  :- general_validation(2026, 2, 29, "Cine", 50).
 
 :- end_tests(general_validation).
 
@@ -84,7 +44,7 @@ test(income_types, all(T == [salario, ingreso_extra])) :- income_type(T).
 :- end_tests(valid_incomes).
 
 %--------------------------------------------------------------------------
-% valid_expenses/6
+% valid_expenses/7
 %--------------------------------------------------------------------------
 :- begin_tests(valid_expenses).
 
