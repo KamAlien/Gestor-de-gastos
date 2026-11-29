@@ -31,6 +31,7 @@ category_not_exist(Category):-
 
 category_unused(Category):-
     \+ expenses(_, _, _, _, _, Category, _),
+    \+ savings_account(Category, _, _, _),
     \+ context_exception(_, _, Category),
     \+ text_rule(_, Category),
     \+ general_description_category(_, Category).
