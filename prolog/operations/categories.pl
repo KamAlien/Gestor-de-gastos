@@ -10,7 +10,7 @@
 :- ensure_loaded(expenses).
 :- ensure_loaded('persistence/persistence_categories').
 :- ensure_loaded('persistence/persistence_expenses').
-
+:- ensure_loaded('persistence/persistence_classification').
 
 
 
@@ -25,12 +25,15 @@ update_category(Old, New, New_Description):-
     once(categories(Old, _, Percent)),
     (Old \== New 
     -> rename_category_in_rules(Old, New),
-        rename_category_in_expenses(Old, New)
+        rename_category_in_expenses(Old, New),
+        forall(retract(savings_account(Old, Subcategory, Description, SA_Percent)),
+                assertz(savings_account(New, Subcategory, Description, SA_Percent)))
         ; true),
     once(retract(categories(Old, _, _))),
     assertz(categories(New, New_Description, Percent)),
     save_categories,
-    save_expenses.
+    save_expenses,
+    save_classification.
 
 
 delete_category(Category):-

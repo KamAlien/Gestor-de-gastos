@@ -77,7 +77,8 @@ test(unbound_arguments_are_not_valid, [setup(vc_fixture)]) :-
 test(ahorro_cannot_be_created_twice, [fail, setup(vc_fixture)]) :-
     valid_create_category(ahorro, "Otra vez").
 
-test(ahorro_is_free_again_after_deleting_it, [setup(vc_fixture)]) :-
+% ahorro solo existe la que viene por defecto: aunque ya no este, no se puede crear otra
+test(ahorro_cannot_be_created_even_if_it_is_not_there, [fail, setup(vc_fixture)]) :-
     vc_delete_category(ahorro),
     valid_create_category(ahorro, "De nuevo").
 

@@ -15,11 +15,13 @@ valid_arguments(Category, Description):-
 
 valid_update_arguments(Old_Category, New_Category, _, _):-
     Old_Category \== New_Category,
-    New_Category \== pendiente, !.
+    New_Category \== pendiente,
+    New_Category \== ahorro, !.
 
 valid_update_arguments(_, New_Category, Old_Description, New_Description):-
     Old_Description \== New_Description,
-    New_Category \== pendiente, !.
+    New_Category \== pendiente,
+    New_Category \== ahorro, !.
 
 category_exist(Category):-
     categories(Category, _, _), !.
