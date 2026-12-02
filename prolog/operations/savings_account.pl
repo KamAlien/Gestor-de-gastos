@@ -6,6 +6,8 @@
 :- ensure_loaded('auxiliary methods/list_auxiliaries_methods').
 :- ensure_loaded('auxiliary methods/account_balance').
 :- ensure_loaded('../rules/operations/savings_accounts').
+:- ensure_loaded('../rules/operations/date').
+:- ensure_loaded('../rules/savings_accounts').
 :- ensure_loaded('persistence/persistence_savings_accounts').
 :- ensure_loaded('persistence/persistence_transfer').
 :- ensure_loaded('persistence/persistence_saving_percent').
@@ -44,6 +46,8 @@ saving_count_money(Category, Subcategory, Year, Month, Balance):-
 %===================================================================================================================================================================================
 
 create_saving_account( Year, Month, Day, Category, Subcategory, Description, Percent):-
+    valid_day(Year, Month, Day),
+    valid_create_savings_account(Category, Subcategory, Description, Percent),
     assertz(savings_account(Category, Subcategory, Description, Percent)),
     assertz(savings_account_percent(Year, Month, Day, Category, Subcategory, Percent)),
     update_global_account(Year, Month, Day),
@@ -79,7 +83,7 @@ update_history_percent([Year-Month-Day-Percent | Rest], Old_Category, Old_Subcat
 % Metodo principal
 update_savings_account(Year, Month, Day, Old_Category, Old_Subcategory, New_Category, New_Subcategory, New_Description, New_Percent):-
     savings_account(Old_Category, Old_Subcategory, _, Old_Percent),
-
+    valid_day(Year, Month, Day),
     findall((Y-M-D-P), savings_account_percent(Y, M, D, Old_Category, Old_Subcategory, P), List_Changes),
     update_history_percent(List_Changes, Old_Category, Old_Subcategory, New_Category, New_Subcategory),
     rename_account_in_transfers(Old_Category, Old_Subcategory, New_Category, New_Subcategory),
@@ -104,6 +108,7 @@ update_savings_account(Year, Month, Day, Old_Category, Old_Subcategory, New_Cate
 %================================================================================================================================================================================================
 
 delete_savings_account(Year, Month, Day, Category, Subcategory):-
+    valid_delete_saving_account(Year, Month, Day, Category, Subcategory),
     retractall(savings_account_percent(_, _, _, Category, Subcategory, _)),
     once(retract(savings_account(Category, Subcategory, _, _))),
     update_global_account(Year, Month, Day),
@@ -115,6 +120,7 @@ delete_savings_account(Year, Month, Day, Category, Subcategory):-
 %================================================================================================================================================================================================
 
 save_transfer(Year, Month, Day, Category_Origin, Subcategory_Origin, Category_Destiny, Subcategory_Destiny, Amount):-
+    valid_transfer(Year, Month, Day, Category_Origin, Subcategory_Origin, Category_Destiny, Subcategory_Destiny, Amount),
     assertz(transfer_money(Year, Month, Day, Category_Origin, Subcategory_Origin,  Category_Destiny, Subcategory_Destiny, Amount)),
     save_transfers.
 
