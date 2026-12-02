@@ -5,6 +5,7 @@
 :- ensure_loaded('auxiliary methods/historial').
 :- ensure_loaded('auxiliary methods/list_auxiliaries_methods').
 :- ensure_loaded('savings').
+:- ensure_loaded('../rules/valid_register_operations').
 :- ensure_loaded('persistence/persistence_savings_adjustments').
 
 %====================================================================================================================================
@@ -19,6 +20,7 @@ exist_adjustment(Year, Month, Day, Amount, N):-
 % CREAR UN NUEVO CAMBIO
 %====================================================================================================================================
 change_saving(Year, Month, Day, Amount):-
+    valid_changes_saving(Year, Month, Day, Amount),
     assert(savings_adjustments(Year, Month, Day, Amount)),
     save_savings_adjustments.
 
