@@ -14,7 +14,7 @@ load_all_data:-
     load_incomes,
     load_savings_accounts,
     load_savings_percents,
-    load_transfer,
+    load_transfers,
     load_savings_adjustments,
     load_classification.
 
@@ -24,6 +24,6 @@ save_all_data:-
     save_incomes,
     save_savings_accounts,
     save_savings_percents,
-    save_transfer,
+    save_transfers,
     save_savings_adjustments,
     save_classification.
