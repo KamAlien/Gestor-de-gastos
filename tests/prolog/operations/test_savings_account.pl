@@ -7,6 +7,13 @@
 
 :- begin_tests(savings_account, [setup(sv_backup), cleanup(sv_restore)]).
 
+% Vacia una cuenta mandando todo su saldo a la global (una cuenta solo se borra con saldo 0)
+sv_empty_account(Cat, Sub, Y, M, D) :-
+    savings_account_balance(Cat, Sub, Y, M, B),
+    (   B > 0
+    ->  save_transfer(Y, M, D, Cat, Sub, global, "Cuenta de Ahorro global", B)
+    ;   true ).
+
 % ---- total_up_to/4 y adjustments_up_to/3 ----
 test(total_ingresos_hasta, [setup(sv_fixture), true(T =:= 2500)]) :- total_up_to(incomes, 2026, 4, T).
 test(total_gastos_hasta,   [setup(sv_fixture), true(T =:= 2150)]) :- total_up_to(expenses_amount, 2026, 5, T).
@@ -71,13 +78,19 @@ test(update_cuenta_inexistente, [setup(sv_fixture), fail]) :-
     update_savings_account(2026, 6, 1, deseo, "nada", deseo, "otra", "d", 5).
 
 % ---- delete_savings_account/5 ----
-test(delete_quita_cuenta_e_historial, [setup(sv_fixture), true((N == 0, H == []))]) :-
+test(delete_quita_cuenta_e_historial,
+     [setup((sv_fixture, sv_empty_account(deseo, "viajes", 2026, 6, 1))), true((N == 0, H == []))]) :-
     delete_savings_account(2026, 6, 1, deseo, "viajes"),
     sv_count_accounts(deseo, "viajes", N), sv_percent_history(deseo, "viajes", H).
-test(delete_recalcula_global, [setup(sv_fixture), true(P =:= 70)]) :-
+test(delete_recalcula_global,
+     [setup((sv_fixture, sv_empty_account(deseo, "viajes", 2026, 6, 1))), true(P =:= 70)]) :-
     delete_savings_account(2026, 6, 1, deseo, "viajes"),
     sv_account_percent(global, "Cuenta de Ahorro global", P).
 test(delete_inexistente, [setup(sv_fixture), fail]) :- delete_savings_account(2026, 6, 1, deseo, "nada").
+test(delete_con_saldo_se_rechaza, [setup(sv_fixture), fail]) :-
+    delete_savings_account(2026, 5, 1, necesidad, "hospital").      % tiene 65 en mayo
+test(delete_global_se_rechaza, [setup(sv_fixture), fail]) :-
+    delete_savings_account(2026, 6, 1, global, "Cuenta de Ahorro global").
 
 % ---- save_transfer/8 ----
 test(save_transfer_guarda, [setup(sv_fixture), true(N == 1)]) :-
