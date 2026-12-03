@@ -7,6 +7,7 @@
 :- ensure_loaded(persistence_savings_adjustments).
 :- ensure_loaded(persistence_transfer).
 :- ensure_loaded(persistence_classification).
+:- ensure_loaded(persistence_user).
 
 load_all_data:-
     load_categories,
@@ -16,7 +17,8 @@ load_all_data:-
     load_savings_percents,
     load_transfers,
     load_savings_adjustments,
-    load_classification.
+    load_classification,
+    load_user.
 
 save_all_data:-
     save_categories,
@@ -26,4 +28,5 @@ save_all_data:-
     save_savings_percents,
     save_transfers,
     save_savings_adjustments,
-    save_classification.
+    save_classification,
+    save_user.
