@@ -44,9 +44,10 @@ pg = st.navigation({
     "Registro": [st.Page("pages/1_gastos.py", title="Gastos"),
                  st.Page("pages/2_ingresos.py", title="Ingresos")],
     "Analisis": [st.Page("pages/3_historial.py", title="Historial"),
-                st.Page("pages/4_informe.py", title="Informe")],
-    "Configuracion": [st.Page("pages/6_Reglas.py", title="Reglas"),
-    st.Page("pages/5_plan_de_ahorro.py", title="Plan de ahorro")],
+                 st.Page("pages/4_informe.py", title="Informe")],
+    "Configuracion": [st.Page("pages/7_categoria.py", title= "Categorias"),
+                      st.Page("pages/5_plan_de_ahorro.py", title="Plan de ahorro"),
+                      st.Page("pages/6_Reglas.py", title="Reglas")],
 })
 
 pg.run()
