@@ -167,3 +167,14 @@ def cuentas_ahorro(anio, mes):
 
 def ahorro_acumulado(anio, mes):
     return sum(c["Saldo"] for c in cuentas_ahorro(anio, mes))
+
+def ingresos_del_mes(anio, mes):
+    """Lista de ingresos del mes (el más reciente primero). Cada uno es un dict."""
+    filas = consultar_todas("incomes(%d, %d, D, Desc, A, T)" % (anio, mes))
+    ingresos = [{"anio": anio, "mes": mes, "dia": f["D"], "descripcion": f["Desc"], "monto": f["A"], "tipo": f["T"]} for f in filas]
+    return sorted(ingresos, key=lambda i :i["dia"], reverse=True)
+
+def eliminar_ingreso(i):
+    """Borra un ingreso (el dict que devuelve ingresos_del_mes). True si existía."""
+    goal = "delete_income(%d, %d, %d, %s, %d, %s)" % (i["anio"], i["mes"], i["dia"], cadena(i["descripcion"]), i["monto"], atomo(i["tipo"]))
+    return consultar_una(goal) is not None
