@@ -37,6 +37,11 @@
 :- ensure_loaded('prolog/persistence/test_persistence_transfer').
 :- ensure_loaded('prolog/persistence/test_persistence_user').
 
+% alertas
+:- ensure_loaded('prolog/alerts/test_alerts').
+:- ensure_loaded('prolog/alerts/test_expenses_alerts').
+:- ensure_loaded('prolog/alerts/test_income_alerts').
+:- ensure_loaded('prolog/alerts/test_savings_alerts').
 
 % settings
 :- ensure_loaded('prolog/confing/test_classification').
