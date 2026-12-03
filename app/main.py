@@ -39,13 +39,13 @@ def arrancar():
 
 arrancar()
 
-
 pg = st.navigation({
     "INICO": [st.Page("pages/0_bienvenida.py", title="Bienvenida", default=True)],
-    "Registro": [st.Page("pages/1_registro.py", title="Registro")],
-    "Analisis": [st.Page("pages/2_historial.py", title="Historial"),
-                st.Page("pages/3_informe.py", title="Informe")],
-    "Configuracion": [st.Page("pages/4_Reglas.py", title="Reglas"),
+    "Registro": [st.Page("pages/1_gastos.py", title="Gastos"),
+                 st.Page("pages/2_ingresos.py", title="Ingresos")],
+    "Analisis": [st.Page("pages/3_historial.py", title="Historial"),
+                st.Page("pages/4_informe.py", title="Informe")],
+    "Configuracion": [st.Page("pages/6_Reglas.py", title="Reglas"),
     st.Page("pages/5_plan_de_ahorro.py", title="Plan de ahorro")],
 })
 
