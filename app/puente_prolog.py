@@ -186,4 +186,33 @@ def alertas(anio, mes, tipos = None):
     if tipos:
         avisos = [a for a in avisos if a["codigo"].split("(")[0] in tipos]
     return sorted(avisos, key=lambda a: orden.get(a["nivel"], 2))
-    
+
+def categorias_detalle():
+    """[{'nombre', 'descripcion', 'porcentaje'}] de todas las categorías (sin repetir nombres)."""
+    vistas, salida = set(), []
+    for r in consultar_todas("categories(C, D, P)"):
+        nombre = str(r["C"])
+        if nombre in vistas:
+            continue
+        vistas.add(nombre)
+        salida.append({"nombre": nombre, "descripcion": str(r["D"]), "porcentaje": r["P"]})
+        print(salida)
+    return salida
+
+def usos_categoria(nombre):
+    gastos = len(consultar_todas("expenses(_, _, _, _, _, %s, _)" % atomo(nombre)))
+    cuentas = len(consultar_todas("savings_account(%s, _, _, _)" % atomo(nombre)))
+    return {"gastos": gastos, "cuentas": cuentas}
+
+def crear_categoria(nombre, descripcion):
+    return consultar_una("register_categories(%s, %s)" % (atomo(nombre), cadena(descripcion))) is not None
+
+def renombrar_categoria(viejo, nuevo, descripcion):
+    return consultar_una("update_categories(%s, %s, %s)" % (atomo(viejo), atomo(nuevo), cadena(descripcion))) is not None
+
+def eliminar_categoria(nombre):
+    return consultar_una("delete_categories(%s)" % atomo(nombre)) is not None
+
+def cambiar_porcentajes(cambios):
+    lista = ", ".join("%s-%g" % (atomo(c), float(p)) for c, p in cambios.items())
+    return consultar_una("change_percents_categories([%s])" % lista) is not None
