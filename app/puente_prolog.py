@@ -25,7 +25,7 @@ def recargar_todo():
 
 def atomo(texto):
     """necesidad -> 'necesidad' (atomo entre comillas simples)"""
-    return "'" + str(texto).replace("\\", "\\\\").replace("'", "\\") + "'"
+    return "'" + str(texto).replace("\\", "\\\\").replace("'", "\\'") + "'"
 
 def cadena(texto):
     """Super mercado -> "Super mercado" (cadena de Prolog)"""
@@ -166,7 +166,7 @@ def cuentas_ahorro(anio, mes):
     return cuentas
 
 def ahorro_acumulado(anio, mes):
-    return sum(c["Saldo"] for c in cuentas_ahorro(anio, mes))
+    return sum(c["saldo"] for c in cuentas_ahorro(anio, mes))
 
 def ingresos_del_mes(anio, mes):
     """Lista de ingresos del mes (el más reciente primero). Cada uno es un dict."""
@@ -178,3 +178,12 @@ def eliminar_ingreso(i):
     """Borra un ingreso (el dict que devuelve ingresos_del_mes). True si existía."""
     goal = "delete_income(%d, %d, %d, %s, %d, %s)" % (i["anio"], i["mes"], i["dia"], cadena(i["descripcion"]), i["monto"], atomo(i["tipo"]))
     return consultar_una(goal) is not None
+
+def alertas(anio, mes, tipos = None):
+    filas = consultar_todas("alert(%d, %d, N, _C0, M), term_to_atom(_C0, C)" % (anio, mes))
+    orden = {"error": 0, "warn": 1}
+    avisos = [{"nivel": str(f["N"]), "codigo": str(f["C"]), "mensaje": f["M"]} for f in filas]
+    if tipos:
+        avisos = [a for a in avisos if a["codigo"].split("(")[0] in tipos]
+    return sorted(avisos, key=lambda a: orden.get(a["nivel"], 2))
+    

@@ -19,3 +19,5 @@
 :- ensure_loaded('operations/persistence/persistence_transfer').
 :- ensure_loaded('operations/persistence/persistence_savings_adjustments').
 :- ensure_loaded('operations/persistence/persistence_user').
+
+:- ensure_loaded('alerts/alerts').
