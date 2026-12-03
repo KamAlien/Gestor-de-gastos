@@ -65,6 +65,36 @@ def apply_screen_style() -> None:
         display: flex;
         flex-direction: column;
         }}
+
+        /* Campos (texto, numero, selector) con borde visible y esquinas redondeadas */
+        [data-testid="stTextInputRootElement"],
+        [data-testid="stNumberInputContainer"],
+        [data-testid="stSelectbox"] [data-baseweb="select"] > div,
+        [data-testid="stSelectbox"] div:has(> input) {{
+            border: 1.5px solid #8FA3B5 !important;
+            border-radius: 10px !important;
+            background-color: #FFFFFF !important;
+        }}
+        /* al hacer clic en un campo, el borde toma el color de acento */
+        [data-testid="stTextInputRootElement"]:focus-within,
+        [data-testid="stNumberInputContainer"]:focus-within,
+        [data-testid="stSelectbox"] [data-baseweb="select"] > div:focus-within,
+        [data-testid="stSelectbox"] div:has(> input):focus-within {{
+            border-color: {c["accent"]} !important;
+        }}
+
+        /* Botones secundarios (Limpiar, Eliminar, categorias...) con borde visible */
+        [data-testid^="stBaseButton-secondary"] {{
+            border: 1.5px solid #8FA3B5 !important;
+        }}
+        [data-testid^="stBaseButton-secondary"]:hover {{
+            border-color: {c["accent"]} !important;
+            color: {c["accent"]} !important;
+        }}
+
+        /* El borde de las tarjetas (st.container(border=True)) se configura en
+           .streamlit/config.toml con borderColor y baseRadius. */
+        </style>
         """,
       unsafe_allow_html=True,
   )
