@@ -5,7 +5,7 @@ import streamlit as st
 import puente_prolog as pl
 from config.screen.categorias_ui import chip
 from config.screen.tarjetas import aplicar_tarjetas, tarjeta
-
+from config.screen.alertas_ui import mostrar_alertas
 aplicar_tarjetas()
 
 AUTO = "Automatica (el sistema decide)"
@@ -125,3 +125,7 @@ with der:
             t1, t2 = st.columns(2)
             t1.caption(f"{len(gastos)} gastos mostrados")
             t2.markdown(f"<div style='text-align:right'>Total: <strong>${total:,}</strong></div>", unsafe_allow_html=True)
+
+        with tarjeta("Alertas", "Avisos de este mes sobre tus gastos.", key="alertas_gastos"):
+            mostrar_alertas(int(f_anio), f_mes, ["pending", "deficit", "over_budget"], vacio="Sin alertas por ahora.")
+            
