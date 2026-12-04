@@ -1,1 +1,1 @@
-:- dynamic learned_rules/5.
+:- dynamic learned_rule/5.

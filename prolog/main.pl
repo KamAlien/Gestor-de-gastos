@@ -7,6 +7,8 @@
 :- ensure_loaded('operations/savings_adjustments').
 :- ensure_loaded('operations/savings').
 :- ensure_loaded('operations/user').
+:- ensure_loaded('operations/classification_rules').
+
 
 :- ensure_loaded('operations/persistence/persistence_all').
 :- ensure_loaded('operations/persistence/persistence_categories').
@@ -19,5 +21,5 @@
 :- ensure_loaded('operations/persistence/persistence_transfer').
 :- ensure_loaded('operations/persistence/persistence_savings_adjustments').
 :- ensure_loaded('operations/persistence/persistence_user').
-
+:- ensure_loaded('operations/persistence/persistence_learned_rules').
 :- ensure_loaded('alerts/alerts').

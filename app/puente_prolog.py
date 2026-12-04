@@ -1,11 +1,20 @@
 from pathlib import Path
 import json
 import janus_swi as janus
+import re
+import unicodedata
 
 RAIZ = Path(__file__).resolve().parent.parent
 Archivo_prolog = RAIZ /"prolog" / "main.pl"
 
 _cargado = False
+
+PALABRAS_VACIAS = {
+    "me", "mi", "mis", "tu", "tus", "su", "sus", "el", "la", "los", "las", "un", "una", "unos", "unas",
+    "de", "del", "al", "en", "y", "o", "u", "con", "sin", "por", "para", "que", "se", "lo", "le", "les",
+    "nos", "te", "fui", "fue", "voy", "van", "ido", "hoy", "ayer", "mas", "muy", "pero", "como", "cuando",
+    "compre", "pague", "gaste", "comi", "tome", "saque", "puse", "hice", "dia", "hubo", "tuve", "tengo",
+}
 
 def iniciar():
     """Carga Prolog y los archivos de data/ una sola vez."""
@@ -216,3 +225,36 @@ def eliminar_categoria(nombre):
 def cambiar_porcentajes(cambios):
     lista = ", ".join("%s-%g" % (atomo(c), float(p)) for c, p in cambios.items())
     return consultar_una("change_percents_categories([%s])" % lista) is not None
+
+def _sin_tildes(texto):
+    return "".join(c for c in unicodedata.normalize("NFD", texto) if unicodedata.category(c) != "Mn")
+
+def palabras_de(texto):
+    """Palabras de una descripción que sirven como regla (minúsculas, sin repetir, mínimo 2 letras)."""
+    vistas = []
+    for p in re.findall(r"[^\W\d_]{3,}", str(texto).lower()):
+        if _sin_tildes(p) in PALABRAS_VACIAS or p in vistas:
+            continue
+        vistas.append(p)
+    return vistas
+
+def reglas_clasificador():
+    salida = []
+    aprendidas = consultar_todas("learned_rule(W, C, Y, M, D)")
+    for r in sorted(aprendidas, key=lambda r:(r["Y"], r["M"], r["D"]), reverse=True):
+        salida.append({"palabra": str(r["W"]), "categoria": str(r["C"]), "origen": "aprendida", "fecha": "%02d/%02d/%d" % (r["D"], r["M"], r["Y"])})
+    vistas = set()
+    for r in consultar_todas("classification_rule(W, C, base)"):
+        clave = (str(r["W"]), str(r["C"]))
+        if clave in vistas:
+            continue
+        vistas.add(clave)
+        salida.append({"palabra": clave[0], "categoria": clave[1], "origen":"base", "fecha":""})
+    return salida
+
+def aprender_regla(palabra, categoria, anio, mes, dia):
+    goal = "learn_rule(%s, %s, %d, %d, %d)" % (cadena(palabra), atomo(categoria), anio, mes, dia)
+    return consultar_una(goal) is not None
+
+def olvidar_regla(palabra, categoria):
+    return consultar_una("forget_rule(%s, %s)" % (cadena(palabra), atomo(categoria))) is not None
