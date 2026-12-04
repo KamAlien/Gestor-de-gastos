@@ -1,0 +1,218 @@
+from pathlib import Path
+import json
+import janus_swi as janus
+
+RAIZ = Path(__file__).resolve().parent.parent
+Archivo_prolog = RAIZ /"prolog" / "main.pl"
+
+_cargado = False
+
+def iniciar():
+    """Carga Prolog y los archivos de data/ una sola vez."""
+    global _cargado
+    if _cargado:
+        return 
+    janus.consult(str(Archivo_prolog))
+    consultar_una("load_all_data")
+    _cargado = True
+
+def guardar_todo():
+    return consultar_una("save_all_data") is not None
+
+def recargar_todo():
+    return consultar_una("load_all_data") is not None
+
+
+def atomo(texto):
+    """necesidad -> 'necesidad' (atomo entre comillas simples)"""
+    return "'" + str(texto).replace("\\", "\\\\").replace("'", "\\'") + "'"
+
+def cadena(texto):
+    """Super mercado -> "Super mercado" (cadena de Prolog)"""
+    return json.dumps(str(texto), ensure_ascii=False)
+
+def consultar_una(goal):
+    """Devuelve dict con las variables si el goal tiene exito, None si falla"""
+    r = janus.query_once(goal)
+    return r if r.get("truth") else None
+
+def consultar_todas(goal):
+    """Devuelve la lista de todas las soluciones (cada una es un dict)."""
+    return [dict(s) for s in janus.query(goal)]
+
+def total_ingresos(anio, mes):
+    r = consultar_una("total_ingresos(%d, %d, T)" %(anio, mes))
+    return r["T"] if r else 0
+
+def total_gastos(anio, mes):
+    r = consultar_una("total_gastos(%d, %d, T)" %(anio, mes))
+    return r["T"] if r else 0
+
+def ahorro_del_mes(anio, mes):
+    r = consultar_una("total_month_saving(%d, %d, T)" %(anio, mes))
+    return r["T"] if r else 0
+
+def gasto_por_categoria(categoria, anio, mes):
+    r = consultar_una("total_gasto_por_categoria(%s, %d, %d, T)" % (atomo(categoria), anio, mes))
+    return r["T"] if r else 0
+
+def informe_mes(anio, mes):
+    """Todo lo que necesita la pantalla Resumen en un solo diccionario"""
+    return {
+        "ingresos": total_ingresos(anio, mes),
+        "gastos": total_gastos(anio, mes),
+        "ahorro": ahorro_del_mes(anio, mes),
+        "por_categoria": {c: gasto_por_categoria(c, anio, mes) for c in categorias_gasto()}
+            }
+
+
+def comparar(anio, mes):
+    """Diferencias con el mes anterior (+ mensaje de Prolog)."""
+    salida = {}
+    for clave, pred in (("gastos", "compare_expenses"), ("ingresos", "compare_income"), ("ahorro", "compare_savings")):
+        r = consultar_una("%s(%d, %d, R, M)" % (pred, anio, mes))
+        salida[clave] = {"diferencia": r["R"], "mensaje": r["M"]} if r else None
+    return salida
+
+def categorias_gasto():
+    """Categorías que Prolog acepta para un gasto (las mismas que valida valid_expenses)."""
+    return [r["C"] for r in consultar_todas("expenses_type(C)")]
+
+def tipo_ingreso():
+    return [r["T"] for r in consultar_todas("income_type(T)")]
+
+
+def clasificar(descripcion, descripcion_general):
+    """Categoría que sugiere el clasificador, o 'pendiente' si no está seguro."""
+    r = consultar_una("suggest_category(%s, %s, C)" % (cadena(descripcion), cadena(descripcion_general)))
+    return r["C"] if r else "pendiente"
+
+def registrar_gasto(anio, mes, dia, descripcion, monto, categoria, description_general):
+    """Valida y guarda. True si Prolog lo aceptó; False si lo rechazó (no toca nada)."""
+    goal = "register_expenses(%d, %d, %d, %s, %d, %s, %s)" % ( anio, mes, dia, cadena(descripcion), monto, atomo(categoria), cadena(description_general))
+    return consultar_una(goal) is not None
+
+def registrar_ingresos(anio, mes, dia, descripcion, monto, tipo):
+    """True si Prolog lo acepto (paso la validacion) , False si lo rechazo"""
+    goal = "register_incomes(%d, %d, %d, %s, %d, %s)" % ( anio, mes, dia, cadena(descripcion), monto, atomo(tipo))
+    return consultar_una(goal) is not None
+
+def obtener_usuario():
+    """(nombre, edad, correo) o None si todavia no hay usuario."""
+    r = consultar_una("user(N, A, E)")
+    return (r["N"], r["A"], r["E"]) if r else None
+
+def guardar_usuario(nombre, edad, correo):
+    """Crea el usuario si no existe; si existe, lo actualiza. True si Prolog lo aceptó."""
+    op = "update_user" if obtener_usuario() else "create_user"
+    return consultar_una("%s(%s, %d, %s)" % (op, cadena(nombre), edad, cadena(correo))) is not None
+
+def metas_categorias():
+    """{categoria: porcentaje meta} desde categories/3 (necesidad: 50, deseo: 30, ahorro: 20, ...)."""
+    return {r["C"]: r["P"] for r in consultar_todas("categories(C, _, P)")}
+
+def porcentaje_categoria(categoria, anio, mes):
+    """% del ingreso que se gastó en esa categoría (0 si no hay ingresos)."""
+    r = consultar_una("porcentaje_gasto_por_categoria(%s, %d, %d, P)" % (atomo(categoria), anio, mes))
+    return r["P"] if r else 0
+
+def porcentaje_gasto_total(anio, mes):
+    r = consultar_una("porcentaje_gasto_total(%d, %d, P)" % (anio, mes))
+    return r["P"] if r else 0
+
+def porcentaje_ahorro(anio, mes):
+    r = consultar_una("porcentaje_ahorro(%d, %d, P)" % (anio, mes))
+    return r["P"] if r else 0
+
+def gastos_del_mes(anio, mes):
+    """Lista de gastos del mes (el más reciente primero). Cada uno es un dict."""
+    filas = consultar_todas("expenses(%d, %d, D, Desc, A, C, G)" % (anio, mes))
+    gastos = [{"anio": anio, "mes": mes, "dia": f["D"], "descripcion": f["Desc"], "monto": f["A"], "categoria": f["C"], "general": f["G"]} for f in filas]
+
+    return sorted(gastos, key= lambda g: g["dia"], reverse=True)
+
+def eliminar_gasto(g):
+    """Borra un gasto (el dict que devuelve gastos_del_mes). True si existía."""
+    goal = "delete_expenses(%d, %d, %d, %s, %d, %s, %s)" % (g["anio"], g["mes"], g["dia"], cadena(g["descripcion"]), g["monto"], atomo(g["categoria"]), cadena(g["general"]))
+    return consultar_una(goal) is not None
+
+def todas_las_categorias():
+    """Todas las categorías que existen ahora mismo (las que creó el usuario también), incluidas ahorro y pendiente."""
+    return [r["C"] for r in consultar_todas("categories(C, _, _)")]
+
+def numero_ingresos(anio, mes):
+    return len(consultar_todas("incomes(%d, %d, _, _, _, _)" % (anio, mes)))
+
+def numero_gastos(anio, mes):
+    return len(consultar_todas("expenses(%d, %d, _, _, _, _, _)" % (anio, mes)))
+
+def gastos_pendientes(anio, mes):
+    """Cuántos gastos del mes quedaron sin clasificar."""
+    return len(consultar_todas("expenses(%d, %d, _, _, _, pendiente, _)" % (anio, mes)))
+
+def ultimos_gastos(n=5):
+    """Los n gastos más recientes de cualquier mes."""
+    filas = consultar_todas("expenses(Y, M, D, Desc, A, C, G)")
+    filas.sort(key=lambda f: (f["Y"], f["M"], f["D"]), reverse=True)
+    return [{"anio": f["Y"], "mes": f["M"], "dia": f["D"], "descripcion": f["Desc"], "monto": f["A"], "categoria": f["C"], "general": f["G"]} for f in filas[:n]]
+
+def cuentas_ahorro(anio, mes):
+    """Saldo de cada cuenta de ahorro hasta ese mes: [{'nombre', 'saldo'}]."""
+    cuentas = []
+    for c in consultar_todas("savings_account(C, S, _, _)"):
+        r = consultar_una("savings_account_balance(%s, %s, %d, %d, B)" % (atomo(c["C"]), cadena(c["S"]), anio, mes))
+        nombre = "Ahorro global" if c["C"] == "global" else "%s · %s" % (str(c["C"]).capitalize(), c["S"])
+        cuentas.append({"nombre": nombre, "saldo": r["B"] if r else 0})
+    return cuentas
+
+def ahorro_acumulado(anio, mes):
+    return sum(c["saldo"] for c in cuentas_ahorro(anio, mes))
+
+def ingresos_del_mes(anio, mes):
+    """Lista de ingresos del mes (el más reciente primero). Cada uno es un dict."""
+    filas = consultar_todas("incomes(%d, %d, D, Desc, A, T)" % (anio, mes))
+    ingresos = [{"anio": anio, "mes": mes, "dia": f["D"], "descripcion": f["Desc"], "monto": f["A"], "tipo": f["T"]} for f in filas]
+    return sorted(ingresos, key=lambda i :i["dia"], reverse=True)
+
+def eliminar_ingreso(i):
+    """Borra un ingreso (el dict que devuelve ingresos_del_mes). True si existía."""
+    goal = "delete_income(%d, %d, %d, %s, %d, %s)" % (i["anio"], i["mes"], i["dia"], cadena(i["descripcion"]), i["monto"], atomo(i["tipo"]))
+    return consultar_una(goal) is not None
+
+def alertas(anio, mes, tipos = None):
+    filas = consultar_todas("alert(%d, %d, N, _C0, M), term_to_atom(_C0, C)" % (anio, mes))
+    orden = {"error": 0, "warn": 1}
+    avisos = [{"nivel": str(f["N"]), "codigo": str(f["C"]), "mensaje": f["M"]} for f in filas]
+    if tipos:
+        avisos = [a for a in avisos if a["codigo"].split("(")[0] in tipos]
+    return sorted(avisos, key=lambda a: orden.get(a["nivel"], 2))
+
+def categorias_detalle():
+    """[{'nombre', 'descripcion', 'porcentaje'}] de todas las categorías (sin repetir nombres)."""
+    vistas, salida = set(), []
+    for r in consultar_todas("categories(C, D, P)"):
+        nombre = str(r["C"])
+        if nombre in vistas:
+            continue
+        vistas.add(nombre)
+        salida.append({"nombre": nombre, "descripcion": str(r["D"]), "porcentaje": r["P"]})
+        print(salida)
+    return salida
+
+def usos_categoria(nombre):
+    gastos = len(consultar_todas("expenses(_, _, _, _, _, %s, _)" % atomo(nombre)))
+    cuentas = len(consultar_todas("savings_account(%s, _, _, _)" % atomo(nombre)))
+    return {"gastos": gastos, "cuentas": cuentas}
+
+def crear_categoria(nombre, descripcion):
+    return consultar_una("register_categories(%s, %s)" % (atomo(nombre), cadena(descripcion))) is not None
+
+def renombrar_categoria(viejo, nuevo, descripcion):
+    return consultar_una("update_categories(%s, %s, %s)" % (atomo(viejo), atomo(nuevo), cadena(descripcion))) is not None
+
+def eliminar_categoria(nombre):
+    return consultar_una("delete_categories(%s)" % atomo(nombre)) is not None
+
+def cambiar_porcentajes(cambios):
+    lista = ", ".join("%s-%g" % (atomo(c), float(p)) for c, p in cambios.items())
+    return consultar_una("change_percents_categories([%s])" % lista) is not None
