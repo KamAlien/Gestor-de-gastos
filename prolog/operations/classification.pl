@@ -6,6 +6,7 @@
 %=========================================================================================================================
 :- ensure_loaded('../confing/auto_classification').
 :- ensure_loaded('../rules/operations/classification').
+:- ensure_loaded('classification_rules').
 
 %=========================================================================================================================
 % CLASSIFY AN EXPENSE: always gives exactly one category
@@ -59,7 +60,8 @@ rename_category_in_rules(Old, New):-
     ground(Old), ground(New), Old \== New,
     forall( retract(text_rule(Hint, Old)),
             assertz(text_rule(Hint, New))),
-    forall( retract(context_exception(Word, Context, Old)),
-            assertz(context_exception(Word, Context, New))),
+    forall( retract(context_exception(General, Hint, Old)),
+            assertz(context_exception(General, Hint, New))),
     forall(retract(general_description_category(Description, Old)),
-            assertz(general_description_category(Description, New))).
+            assertz(general_description_category(Description, New))),
+    rename_category_in_learned_rules(Old, New).
