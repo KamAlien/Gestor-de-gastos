@@ -75,7 +75,7 @@ with izq:
                 st.error("**No se guardó.** La descripción no puede estar vacía.")
             elif datos[4] <= 0:
                 st.error("**No se guardó.** El monto debe ser mayor que 0.")
-            elif pl.registrar_ingreso(*datos):
+            elif pl.registrar_ingresos(*datos):
                 st.session_state["aviso"] = ("success", f"Ingreso guardado: {datos[3]} · ${datos[4]:,} · {nombre_tipo(datos[5])}")
                 st.rerun()
             else:
