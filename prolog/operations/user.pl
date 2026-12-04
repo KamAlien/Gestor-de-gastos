@@ -14,6 +14,7 @@
 :- ensure_loaded('../rules/savings_accounts').
 :- ensure_loaded('savings_account').
 :- ensure_loaded('persistence/persistence_user').
+:- ensure_loaded('classification_rules').
 
 
 %=============================================================================================================================================================================
@@ -95,3 +96,9 @@ cant_user(N):-
 show_user(Message):-
     findall((Name, Age, Email), user( Name, Age, Email), List),
     format(string(Message),"~w", [List]).
+
+learn_rule(Hint, Category, Year, Month, Day):-
+    create_learned_rule(Hint, Category, Year, Month, Day).
+
+forget_rule(Word, Category):-
+    delete_learned_rule(Word, Category).
