@@ -13,6 +13,8 @@
 :- ensure_loaded('prolog/rules/test_valid_register_operations').
 :- ensure_loaded('prolog/rules/test_savings_accounts').
 :- ensure_loaded('prolog/rules/test_valid_category').
+:- ensure_loaded('prolog/rules/test_valid_learned_rule').
+
 
 % operaciones de las reglas
 :- ensure_loaded('prolog/rules/operations/test_savings_accounts').
@@ -28,6 +30,7 @@
 :- ensure_loaded('prolog/operations/test_savings_adjustments').
 :- ensure_loaded('prolog/operations/test_categories').
 :- ensure_loaded('prolog/operations/test_classification').
+:- ensure_loaded('prolog/operations/test_classification_rules').
 
 % persistence
 :- ensure_loaded('prolog/persistence/test_persistence_category').
@@ -36,6 +39,7 @@
 :- ensure_loaded('prolog/persistence/test_persistence_savings_percents').
 :- ensure_loaded('prolog/persistence/test_persistence_transfer').
 :- ensure_loaded('prolog/persistence/test_persistence_user').
+:- ensure_loaded('prolog/persistence/test_persistence_learned_rules').
 
 % alertas
 :- ensure_loaded('prolog/alerts/test_alerts').
