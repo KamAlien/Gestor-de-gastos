@@ -1,4 +1,6 @@
 :- ensure_loaded(datos).
+
+% Operaciones
 :- ensure_loaded('operations/categories').
 :- ensure_loaded('operations/classification').
 :- ensure_loaded('operations/expenses').
@@ -7,7 +9,9 @@
 :- ensure_loaded('operations/savings_adjustments').
 :- ensure_loaded('operations/savings').
 :- ensure_loaded('operations/user').
+:- ensure_loaded('operations/savings_plan').
 
+% Carga de datos
 :- ensure_loaded('operations/persistence/persistence_all').
 :- ensure_loaded('operations/persistence/persistence_categories').
 :- ensure_loaded('operations/persistence/persistence_classification').
@@ -20,4 +24,5 @@
 :- ensure_loaded('operations/persistence/persistence_savings_adjustments').
 :- ensure_loaded('operations/persistence/persistence_user').
 
+% Alertas
 :- ensure_loaded('alerts/alerts').
