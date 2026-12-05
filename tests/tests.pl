@@ -14,7 +14,7 @@
 :- ensure_loaded('prolog/rules/test_savings_accounts').
 :- ensure_loaded('prolog/rules/test_valid_category').
 :- ensure_loaded('prolog/rules/test_valid_learned_rule').
-
+:- ensure_loaded('prolog/rules/test_valid_savings_plan').
 
 % operaciones de las reglas
 :- ensure_loaded('prolog/rules/operations/test_savings_accounts').
@@ -31,6 +31,7 @@
 :- ensure_loaded('prolog/operations/test_categories').
 :- ensure_loaded('prolog/operations/test_classification').
 :- ensure_loaded('prolog/operations/test_classification_rules').
+:- ensure_loaded('prolog/operations/test_savings_plan').
 
 % persistence
 :- ensure_loaded('prolog/persistence/test_persistence_category').
