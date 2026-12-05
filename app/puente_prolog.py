@@ -16,6 +16,21 @@ PALABRAS_VACIAS = {
     "compre", "pague", "gaste", "comi", "tome", "saque", "puse", "hice", "dia", "hubo", "tuve", "tengo",
 }
 
+ARCHIVOS_DATOS = ARCHIVOS_DATOS = [
+    ("categories.pl", "Categorías", ["categories(_, _, _)"]),
+    ("expenses.pl", "Gastos", ["expenses(_, _, _, _, _, _, _)"]),
+    ("incomes.pl", "Ingresos", ["incomes(_, _, _, _, _, _)"]),
+    ("savings_accounts.pl", "Cuentas de ahorro", ["savings_account(_, _, _, _)"]),
+    ("savings_percents.pl", "Historial de porcentajes", ["savings_account_percent(_, _, _, _, _, _)"]),
+    ("transfers.pl", "Transferencias", ["transfer_money(_, _, _, _, _, _, _, _)"]),
+    ("savings_adjustments.pl", "Ajustes de ahorro", ["savings_adjustments(_, _, _, _)"]),
+    ("classification.pl", "Reglas del clasificador", ["text_rule(W, C), \\+ learned_rule(W, C, _, _, _)",
+                                                       "context_exception(_, _, _)",
+                                                       "general_description_category(_, _)"]),
+    ("learned_rules.pl", "Reglas aprendidas", ["learned_rule(_, _, _, _, _)"]),
+    ("user.pl", "Usuario", ["user(_, _, _)"]),
+]
+
 def iniciar():
     """Carga Prolog y los archivos de data/ una sola vez."""
     global _cargado
@@ -315,3 +330,10 @@ def ajustar_ahorro(anio, mes, dia, monto):
 
 def eliminar_ajuste_ahorro(anio, mes, dia, monto):
     return consultar_una("delete_change(%d, %d, %d, %g)" % (anio, mes, dia, float(monto))) is not None
+
+def estado_datos():
+    salida = []
+    for archivo, que, goals in ARCHIVOS_DATOS:
+        filas = sum(len(consultar_todas(g)) for g in goals)
+        salida.append({"archivo": archivo, "que": que, "filas": filas, "guardado": (RAIZ/"data"/archivo).exists()})
+    return salida
