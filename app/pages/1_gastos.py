@@ -79,17 +79,33 @@ with izq:
 
     if pendiente:
         with tarjeta("Falta elegir una categoria", "Cuando el clasificador no esta seguro, te pregunta.", key="pendiente"):
-            st.write(f"No pude clasificar **{pendiente['descripcion']}** (${pendiente['monto']}). ¿A cuál categoría pertenece?")
-            opciones = pl.categorias_gasto()
-            cols = st.columns(len(opciones) + 1)
-            for col, cat in zip(cols, opciones):
-                if col.button(cat, key=f"pend_{cat}", width = "stretch"):
-                    guardar(pendiente, cat)
+            st.write(f"No se puede clasificar **{pendiente['descripcion']}** (${pendiente['monto']}). ¿A cuál categoría pertenece?")
+            recordar = st.checkbox("Recordar mi elección para la próxima vez", key = "pend_recordar")
+            palabra = None
+            if recordar:
+                palabras = pl.palabras_de(pendiente["descripcion"])
+                if palabras:
+                    palabra = st.selectbox("¿Con que palabra la recuerdo?", palabras, index = None, placeholder="Elige una palabra", key="pend_palabra")
+                else: 
+                    st.caption("La descripcion no tiene ninguna palabra que sirva como regla.")
+                bloqueado = recordar and bool(pl.palabras_de(pendiente["descripcion"])) and palabra is None
+                opciones = pl.categorias_gasto()
+                for ini in range(0, len(opciones), 2):
+                    fila = st.columns(2)
+                    for col, cat in zip(fila, opciones[ini:ini + 2]):
+                        if col.button(cat, key=f"pend_{cat}", width="stretch", disabled = bloqueado):
+                            if guardar(pendiente, cat) and recordar and palabra:
+                                hoy = dt.date.today()
+                                if pl.aprender_regla(palabra, cat, hoy.year, hoy.month, hoy.day):
+                                    st.session_state["aviso"] = ("success", f"Gasto guardado como {cat}. Aprendí que «{palabra}» es {cat}.")
+                                else:
+                                    st.session_state["aviso"] = ("warning", f"Gasto guardado como {cat}, pero no puede recordar «{palabra}»: ya existe una regla con esa palabra.")
+                            del st.session_state["gasto_pendiente"]
+                            st.rerun()
+                if st.button("Cancelar", key = "pend_cancel", width="stretch"):
                     del st.session_state["gasto_pendiente"]
                     st.rerun()
-            if cols[-1].button("Cancelar", key="pend_cancel", width="stretch"):
-                del st.session_state["gasto_pendiente"]
-                st.rerun()
+
     aviso = st.session_state.pop("aviso", None)
     if aviso:
         getattr(zona_aviso, aviso[0])(aviso[1])

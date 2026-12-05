@@ -12,6 +12,7 @@
 
 load_all_data:-
     load_categories,
+    load_classification,
     load_learned_rules,
     load_expenses,
     load_incomes,
@@ -19,7 +20,6 @@ load_all_data:-
     load_savings_percents,
     load_transfers,
     load_savings_adjustments,
-    load_classification,
     load_user.
 
 save_all_data:-
