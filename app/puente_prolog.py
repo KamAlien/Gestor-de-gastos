@@ -258,3 +258,60 @@ def aprender_regla(palabra, categoria, anio, mes, dia):
 
 def olvidar_regla(palabra, categoria):
     return consultar_una("forget_rule(%s, %s)" % (cadena(palabra), atomo(categoria))) is not None
+
+def _nombre_cuenta(cat, sub):
+    return "Cuenta global" if str(cat) == "global" else "%s · %s" %(cat, sub)
+
+def cuentas_ahorro_detalle(anio, mes):
+    cuentas = []
+    for c in consultar_todas("savings_account(C, S, D, P)"):
+        r = consultar_una("savings_account_balance(%s, %s, %d, %d, B)" % (atomo(c["C"]), cadena(c["S"]), anio, mes))
+        cuentas.append({"cat": str(c["C"]), "sub": str(c["S"]), "nombre": _nombre_cuenta(c["C"], c["S"]), "descripcion": str(c["D"]), "porcentaje": c["P"], "saldo": r["B"] if r else 0,
+                        "global": str(c["C"]) == "global"})
+    return sorted(cuentas, key = lambda c : (not c["global"], c["nombre"]))
+
+def historial_saldos(anio, mes, cuantos = 6):
+    meses = []
+    a, m = anio, mes
+    for _ in range(cuantos):
+        meses.append((a, m))
+        m -=1
+        if m == 0:
+            a, m = a - 1, 12
+    filas = []
+    for a, m in reversed(meses):
+        for c in cuentas_ahorro_detalle(a, m):
+            filas.append({"mes": "%02d/%d" % (m, a), "cuenta": c["nombre"], "saldo": c["saldo"]})
+    return filas
+
+def movimientos_ahorro():
+    mov = []
+    for t in consultar_todas("transfer_money(Y, M, D, CO, SO, CD, SD, A)"):
+        mov.append({"tipo": "Transferencia", "fecha": (t["Y"], t["M"], t["D"]), "monto": t["A"],
+                    "detalle": "%s → %s" % (_nombre_cuenta(t["CO"], t["SO"]), _nombre_cuenta(t["CD"], t["SD"]))})
+    for a in consultar_todas("savings_adjustments(Y, M, D, A)"):
+        mov.append({"tipo": "Ajuste", "fecha": (a["Y"], a["M"], a["D"]), "monto": a["A"], "detalle": "Ajuste manual"})
+    por_fecha = {}
+    for p in consultar_todas("savings_account_percent(Y, M, D, C, S, P)"):
+        por_fecha.setdefault((p["Y"], p["M"], p["D"]), []).append("%s %g%%" % (_nombre_cuenta(p["C"], p["S"]), p["P"]))
+    for fecha, partes in por_fecha.items():
+        mov.append({"tipo": "Porcentajes", "fecha": fecha, "monto":None, "detalle": " · ".join(partes)})
+    return sorted(mov, key=lambda x: x["fecha"], reverse=True)
+
+def crear_cuenta_ahorro(anio, mes, dia, categoria, nombre, descripcion, porcentaje):
+    goal = "register_saving_account(%d, %d, %d, %s, %s, %s, %g)" % (anio, mes, dia, atomo(categoria), cadena(nombre), cadena(descripcion), float(porcentaje))
+    return consultar_una(goal) is not None
+
+def eliminar_cuenta_ahorro(anio, mes, dia, categoria, nombre):
+    goal = "delete_saving_account(%d, %d, %d, %s, %s)" % (anio, mes, dia, atomo(categoria), cadena(nombre))
+    return consultar_una(goal)
+
+def transferir_dinero(anio, mes, dia, origen , destino, monto):
+    goal = "create_transfer(%d, %d, %d, %s, %s, %s, %s, %g)" % (anio, mes, dia, atomo(origen[0]), cadena(origen[1]), atomo(destino[0]), cadena(destino[1]), float(monto))
+    return consultar_una(goal) is not None
+
+def ajustar_ahorro(anio, mes, dia, monto):
+    return consultar_una("register_change_saving(%d, %d, %d, %s)" % (anio, mes, dia, float(monto))) is not None
+
+def eliminar_ajuste_ahorro(anio, mes, dia, monto):
+    return consultar_una("delete_change(%d, %d, %d, %g)" % (anio, mes, dia, float(monto))) is not None
