@@ -46,12 +46,12 @@ pg = st.navigation({
     "Analisis": [st.Page("pages/3_historial.py", title="Historial"),
                  st.Page("pages/4_informe.py", title="Informe")],
     "Configuracion": [st.Page("pages/7_categoria.py", title= "Categorias"),
-                      st.Page("pages/5_plan_de_ahorro.py", title="Plan de ahorro"),
                       st.Page("pages/8_cuentas_ahorro.py", title = "Cuentas de Ahorros"),
+                      st.Page("pages/5_plan_ahorro.py", title="Plan de ahorro"),
                       st.Page("pages/6_Reglas.py", title="Reglas"),
                       st.Page("pages/9_perfil.py", title= "Perfil")],
 })
-
-usuario = pl.obtener_usuario()
-st.caption(f"Hola, {usuario[0]}" if usuario else "Hola")
 pg.run()
+
+#usuario = pl.obtener_usuario()
+#st.caption(f"Hola, {usuario[0]}" if usuario else "Hola")
