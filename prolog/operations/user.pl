@@ -10,9 +10,11 @@
 :- ensure_loaded('savings_account').
 :- ensure_loaded(savings_adjustments).
 :- ensure_loaded('../rules/valid_user').
+:- ensure_loaded('classification_rules').
 :- ensure_loaded('../rules/savings_accounts').
 :- ensure_loaded('persistence/persistence_user').
 :- ensure_loaded('../rules/valid_register_operations').
+
 
 
 %=============================================================================================================================================================================
@@ -92,3 +94,9 @@ delete_change(Year, Month, Day, Amount):-
 cant_user(N):-
     findall((Name, Age, Email), user(Name, Age, Email), List),
     length(List, N).
+
+learn_rule(Hint, Category, Year, Month, Day):-
+    create_learned_rule(Hint, Category, Year, Month, Day).
+
+forget_rule(Word, Category):-
+    delete_learned_rule(Word, Category).

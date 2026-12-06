@@ -2,10 +2,11 @@
 % KIND OF CATEGORIES
 %====================================================================================================================
 
-% GASTOS:
-expenses_type(necesidad).
-expenses_type(deseo).
-
+% GASTOS
+expenses_type(Category):-
+    categories(Category, _, _),
+    Category \= ahorro,
+    Category \== pendiente.
 % INGRESOS
 income_type(salario).
 income_type(ingreso_extra).

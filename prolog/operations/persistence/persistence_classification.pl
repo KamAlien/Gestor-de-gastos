@@ -9,6 +9,7 @@
 %=========================================================================================
 :- ensure_loaded('../../confing/auto_classification').
 :- ensure_loaded(persistence_common).
+:- ensure_loaded('../../learned_rules_data').
 
 :- dynamic classification_file/1.
 classification_file('data/classification.pl').
@@ -21,7 +22,8 @@ save_classification(File):-
     ensure_parent_directory(File),
     setup_call_cleanup(
         open(File, write, Stream, [encoding(utf8)]),
-        ( forall(text_rule(Hint, Category),
+        ( forall(( text_rule(Hint, Category),
+                   \+ learned_rule(Hint, Category, _, _, _) ),
                  portray_clause(Stream, text_rule(Hint, Category))),
           forall(context_exception(General, Hint, Category),
                  portray_clause(Stream, context_exception(General, Hint, Category))),
