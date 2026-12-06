@@ -1,5 +1,5 @@
 """Tests de app/pages/5_plan_ahorro.py (pagina Plan de ahorro)."""
-
+import datetime as dt
 
 def test_carga_sin_errores(abrir):
     at = abrir("5_plan_ahorro.py").run()
@@ -40,6 +40,11 @@ def test_sin_categorias_para_recortar_lo_avisa(abrir, texto_de):
         at.button(key="plan_del_0").click().run()
     assert "al menos una categoría" in texto_de(at.markdown)
 
-def test_avisa_si_hay_pocos_meses_de_historial(abrir, texto_de):
+
+def test_avisa_si_hay_pocos_meses_de_historial(abrir, datos, texto_de):
+    hoy = dt.date.today()
+    anio, mes = (hoy.year, hoy.month - 1) if hoy.month > 1 else (hoy.year - 1, 12)
+    datos.registrar_ingresos(anio, mes, 1, "Salario", 1000, "salario")
+    datos.registrar_gasto(anio, mes, 2, "Renta", 300, "necesidad", "alquiler")
     at = abrir("5_plan_ahorro.py").run()
     assert "pocos meses de historial" in texto_de(at.caption)

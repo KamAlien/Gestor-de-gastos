@@ -741,3 +741,16 @@ def test_plan_con_dos_meses_de_datos(datos):
     assert plan["meses_base"] == 2
     assert [r["categoria"] for r in plan["recortes"]] == ["deseo", "necesidad"]
     assert set(plan) == {"necesario", "promedio", "brecha", "falta", "estado", "extra", "meses_base", "recortes"}
+
+def test_resumen_por_mes(datos):
+    resumen = datos.resumen_por_mes(2026, 3, 2)
+    assert [(r["anio"], r["mes"]) for r in resumen] == [(2026, 2), (2026, 3)]     # el mas viejo primero
+    marzo = resumen[-1]
+    assert marzo["ingresos"] == datos.total_ingresos(2026, 3)
+    assert marzo["gastos"] == datos.total_gastos(2026, 3)
+    assert marzo["ahorro"] == datos.ahorro_del_mes(2026, 3)
+
+
+def test_resumen_por_mes_cruza_el_anio(datos):
+    resumen = datos.resumen_por_mes(2026, 1, 3)
+    assert [(r["anio"], r["mes"]) for r in resumen] == [(2025, 11), (2025, 12), (2026, 1)]
