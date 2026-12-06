@@ -1,5 +1,5 @@
 :- encoding(utf8).
-:- ensure_loaded('../../user_data').
+:- ensure_loaded('../../datos').
 :- ensure_loaded(persistence_common).
 
 :- dynamic user_file/1.
