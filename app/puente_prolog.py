@@ -359,3 +359,14 @@ def plan_ahorro(anio, mes, meta, meses, prioridades):
         recortes.append({"categoria": str(f["Cat"]), "gasto": f["Spent"], "recorte": f["Cut"], "maximo": f["Available"], "nuevo": f["Spent"] - f["Cut"]})
     return {"necesario": r["Needed"], "promedio": r["Average"], "brecha": r["Gap"], "falta": r["Remaining"], "estado": str(r["Status"]), "extra": r["Extra"], "meses_base": base["Size"] if base else 0,
             "recortes": recortes}
+
+def resumen_por_mes(anio, mes, cuantos = 12):
+    meses = []
+    a, m = anio, mes
+    for _ in range(cuantos):
+        meses.append((a, m))
+        m -= 1
+        if m == 0:
+            a, m = a - 1, 12
+    return [{"anio": a, "mes": m , "ingresos": total_ingresos(a, m), "gastos": total_gastos(a, m), "ahorro": ahorro_del_mes(a, m)}
+            for a, m in reversed(meses)]
