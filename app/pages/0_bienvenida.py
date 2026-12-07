@@ -268,19 +268,28 @@ st.markdown(
 
 # --- BOTONES DE INICIO ---
 st.markdown("### ¿Por dónde te gustaría empezar?")
-c1, c2, c3, c4, c5 = st.columns(5)
-with c1:
-  if st.button("📝 Ir a Registro", width='stretch'):
-    st.switch_page("pages/1_registro.py")
-with c2:
-  if st.button("📊 Ver Historial", width='stretch'):
-    st.switch_page("pages/2_historial.py")
-with c3:
-  if st.button("🧑🏻‍💻 Ver Informe", width='stretch'):
-    st.switch_page("pages/3_informe.py")
-with c4:
-  if st.button("⚙️ Ir a Reglas", width='stretch'):
-    st.switch_page("pages/4_Reglas.py")
-with c5:
-  if st.button("🏦 Abrir Plan de ahorro", width='stretch'):
-    st.switch_page("pages/5_plan_de_ahorro.py")
+f1, f2, f3 = st.columns(3, gap= "large")
+
+with f1:
+    if st.button("Ir a Gastos", width='stretch'):
+        st.switch_page("pages/1_gastos.py")
+    if st.button("Ir a Ingresos", width='stretch'):
+        st.switch_page("pages/2_ingresos.py")
+    if st.button(" Ver Historial", width='stretch'):
+        st.switch_page("pages/3_historial.py")
+
+with f2:
+    if st.button(" Ver Informe", width='stretch'):
+        st.switch_page("pages/4_informe.py")
+    if st.button("Abrir Plan de ahorro", width='stretch'):
+        st.switch_page("pages/5_plan_ahorro.py")
+    if st.button("Ver Reglas"):
+        st.switch_page("pages/6_Reglas.py")
+
+with f3:
+    if st.button("Ir Categorias"):
+        st.switch_page("pages/7_categoria.py")
+    if st.button("Ir Cuentas de Ahorro"):
+        st.switch_page("pages/8_cuentas_ahorro.py")
+    if st.button("Ver Perfil"):
+        st.switch_page("pages/9_perfil.py")
