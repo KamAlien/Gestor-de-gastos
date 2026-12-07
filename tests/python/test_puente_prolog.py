@@ -754,3 +754,10 @@ def test_resumen_por_mes(datos):
 def test_resumen_por_mes_cruza_el_anio(datos):
     resumen = datos.resumen_por_mes(2026, 1, 3)
     assert [(r["anio"], r["mes"]) for r in resumen] == [(2025, 11), (2025, 12), (2026, 1)]
+
+def gasto_por_dia(anio, mes):
+    """{dia: total gastado ese dia} (solo los dias con gastos)."""
+    por_dia = {}
+    for g in gastos_del_mes(anio, mes):
+        por_dia[g["dia"]] = por_dia.get(g["dia"], 0) + g["monto"]
+    return por_dia
