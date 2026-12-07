@@ -17,6 +17,9 @@ INICIAL = dict(g_anio=hoy.year, g_mes=hoy.month, g_dia=hoy.day, g_desc="", g_gen
 def limpiar():
     st.session_state.update(INICIAL)
 
+if st.session_state.pop("vaciar_formulario", False):
+    limpiar()
+
 for clave, valor in INICIAL.items():
     st.session_state.setdefault(clave, valor)
 
@@ -25,6 +28,7 @@ def guardar(datos, categoria):
 
     if ok:
         st.session_state["aviso"] = ("success", f"Gasto guardado: {datos['descripcion']} · ${datos['monto']} · {categoria}")
+        st.session_state["vaciar_formulario"] = True
     else:
         st.session_state["aviso"] = ("error", "**No se guardo.** Prolog rechazo los datos: revisa la fecha, el monto y la categoria.")
     return ok
@@ -62,7 +66,9 @@ with izq:
             if datos["dia"] > ultimo:
                 st.error(f"**No se guardo.** La fecha no existe: {MESES[datos['mes'] -1].lower()} de {datos['anio']} no tiene dia {datos['dia']}.")
             elif not datos["descripcion"]:
-                st.error("**No se guardo.** La descripcion no puede estar vacia.")
+                st.error("**No se guardo.** La descripción no puede estar vacía.")
+            elif not datos["general"]:
+                st.error("**No se guardo.** El tipo de gasto no puede estar vacío.")
             elif datos["monto"] <= 0:
                 st.error("**No se guardo.** El monto debe ser mayor que 0.")
             elif st.session_state.g_cat == AUTO:
@@ -81,6 +87,7 @@ with izq:
         with tarjeta("Falta elegir una categoria", "Cuando el clasificador no esta seguro, te pregunta.", key="pendiente"):
             st.write(f"No se puede clasificar **{pendiente['descripcion']}** (${pendiente['monto']}). ¿A cuál categoría pertenece?")
             recordar = st.checkbox("Recordar mi elección para la próxima vez", key = "pend_recordar")
+            palabras = pl.palabras_de(pendiente["descripcion"])
             palabra = None
             if recordar:
                 palabras = pl.palabras_de(pendiente["descripcion"])
@@ -88,23 +95,23 @@ with izq:
                     palabra = st.selectbox("¿Con que palabra la recuerdo?", palabras, index = None, placeholder="Elige una palabra", key="pend_palabra")
                 else: 
                     st.caption("La descripcion no tiene ninguna palabra que sirva como regla.")
-                bloqueado = recordar and bool(pl.palabras_de(pendiente["descripcion"])) and palabra is None
-                opciones = pl.categorias_gasto()
-                for ini in range(0, len(opciones), 2):
-                    fila = st.columns(2)
-                    for col, cat in zip(fila, opciones[ini:ini + 2]):
-                        if col.button(cat, key=f"pend_{cat}", width="stretch", disabled = bloqueado):
-                            if guardar(pendiente, cat) and recordar and palabra:
-                                hoy = dt.date.today()
-                                if pl.aprender_regla(palabra, cat, hoy.year, hoy.month, hoy.day):
-                                    st.session_state["aviso"] = ("success", f"Gasto guardado como {cat}. Aprendí que «{palabra}» es {cat}.")
-                                else:
-                                    st.session_state["aviso"] = ("warning", f"Gasto guardado como {cat}, pero no puede recordar «{palabra}»: ya existe una regla con esa palabra.")
-                            del st.session_state["gasto_pendiente"]
-                            st.rerun()
-                if st.button("Cancelar", key = "pend_cancel", width="stretch"):
-                    del st.session_state["gasto_pendiente"]
-                    st.rerun()
+            bloqueado = recordar and bool(pl.palabras_de(pendiente["descripcion"])) and palabra is None
+            opciones = pl.categorias_gasto()
+            for ini in range(0, len(opciones), 2):
+                fila = st.columns(2)
+                for col, cat in zip(fila, opciones[ini:ini + 2]):
+                    if col.button(cat, key=f"pend_{cat}", width="stretch", disabled = bloqueado):
+                        if guardar(pendiente, cat) and recordar and palabra:
+                            hoy = dt.date.today()
+                            if pl.aprender_regla(palabra, cat, hoy.year, hoy.month, hoy.day):
+                                st.session_state["aviso"] = ("success", f"Gasto guardado como {cat}. Aprendí que «{palabra}» es {cat}.")
+                            else:
+                                st.session_state["aviso"] = ("warning", f"Gasto guardado como {cat}, pero no puede recordar «{palabra}»: ya existe una regla con esa palabra.")
+                        del st.session_state["gasto_pendiente"]
+                        st.rerun()
+            if st.button("Cancelar", key = "pend_cancel", width="stretch"):
+                del st.session_state["gasto_pendiente"]
+                st.rerun()
 
     aviso = st.session_state.pop("aviso", None)
     if aviso:

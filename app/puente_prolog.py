@@ -220,7 +220,6 @@ def categorias_detalle():
             continue
         vistas.add(nombre)
         salida.append({"nombre": nombre, "descripcion": str(r["D"]), "porcentaje": r["P"]})
-        print(salida)
     return salida
 
 def usos_categoria(nombre):
@@ -319,17 +318,17 @@ def crear_cuenta_ahorro(anio, mes, dia, categoria, nombre, descripcion, porcenta
 
 def eliminar_cuenta_ahorro(anio, mes, dia, categoria, nombre):
     goal = "delete_saving_account(%d, %d, %d, %s, %s)" % (anio, mes, dia, atomo(categoria), cadena(nombre))
-    return consultar_una(goal)
+    return consultar_una(goal) is not None
 
 def transferir_dinero(anio, mes, dia, origen , destino, monto):
     goal = "create_transfer(%d, %d, %d, %s, %s, %s, %s, %g)" % (anio, mes, dia, atomo(origen[0]), cadena(origen[1]), atomo(destino[0]), cadena(destino[1]), float(monto))
     return consultar_una(goal) is not None
 
 def ajustar_ahorro(anio, mes, dia, monto):
-    return consultar_una("register_change_saving(%d, %d, %d, %s)" % (anio, mes, dia, float(monto))) is not None
+    return consultar_una("register_change_saving(%d, %d, %d, %s)" % (anio, mes, dia, monto)) is not None
 
 def eliminar_ajuste_ahorro(anio, mes, dia, monto):
-    return consultar_una("delete_change(%d, %d, %d, %g)" % (anio, mes, dia, float(monto))) is not None
+    return consultar_una("delete_change(%d, %d, %d, %s)" % (anio, mes, dia, monto)) is not None
 
 def estado_datos():
     salida = []
@@ -337,3 +336,37 @@ def estado_datos():
         filas = sum(len(consultar_todas(g)) for g in goals)
         salida.append({"archivo": archivo, "que": que, "filas": filas, "guardado": (RAIZ/"data"/archivo).exists()})
     return salida
+
+def _prioridades_prolog(prioridades):
+    return "[" + "," .join("%s-%s" % (atomo(c), repr(float(p))) for c, p in prioridades) + "]"
+
+def duracion_en_meses(anios, meses):
+    r = consultar_una("plan_duration_months(%d, %d, Total)" % (anios, meses))
+    return r["Total"] if r else None
+
+def plan_valido(meta, meses, prioridades):
+    goal = "valid_savings_plan(%s, %d, %s)" % (repr(float(meta)), meses, _prioridades_prolog(prioridades))
+    return consultar_una(goal) is not None
+
+def plan_ahorro(anio, mes, meta, meses, prioridades):
+    args = "%d, %d, %s, %d, %s" % (anio, mes, repr(float(meta)), meses, _prioridades_prolog(prioridades))
+    r = consultar_una("savings_plan(%s, Needed, Average, Gap, Remaining, Status, Extra)" % args)
+    if r is None:
+        return None
+    base = consultar_una("savings_plan_window_size(%d, %d, Size)" % (anio, mes))
+    recortes = []
+    for f in consultar_todas("savings_plan_cut(%s, Cat, Spent, Cut, Available)" % args):
+        recortes.append({"categoria": str(f["Cat"]), "gasto": f["Spent"], "recorte": f["Cut"], "maximo": f["Available"], "nuevo": f["Spent"] - f["Cut"]})
+    return {"necesario": r["Needed"], "promedio": r["Average"], "brecha": r["Gap"], "falta": r["Remaining"], "estado": str(r["Status"]), "extra": r["Extra"], "meses_base": base["Size"] if base else 0,
+            "recortes": recortes}
+
+def resumen_por_mes(anio, mes, cuantos = 12):
+    meses = []
+    a, m = anio, mes
+    for _ in range(cuantos):
+        meses.append((a, m))
+        m -= 1
+        if m == 0:
+            a, m = a - 1, 12
+    return [{"anio": a, "mes": m , "ingresos": total_ingresos(a, m), "gastos": total_gastos(a, m), "ahorro": ahorro_del_mes(a, m)}
+            for a, m in reversed(meses)]
