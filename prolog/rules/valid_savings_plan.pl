@@ -1,8 +1,9 @@
 :- encoding(utf8).
 %=======================================================================================================================================
-% VALIDA UN PLAN DE AHORRO
-% META (CUANTO DINERO), MESES(ENTERO) Y PRIORIDADES: LISTA cATEGORIA - MAXIMORECORTAR (EN %)
-% EN EL ORDEN EN QUE SE QUIERE RECORTAR. "AHORRO" Y "PENDIENTE" NUNCA SE RECORTAN.
+% VALIDATES A SAVINGS PLAN
+% GOAL (AMOUNT OF MONEY), MONTHS (INTEGER), AND PRIORITIES: A LIST OF CATEGORY - MAXIMUM CUT (IN %)
+% IN THE ORDER IN WHICH CUTS SHOULD BE MADE. "SAVINGS" AND "PENDING" ARE NEVER CUT.
+%=======================================================================================================================================
 
 :- ensure_loaded('../datos').
 

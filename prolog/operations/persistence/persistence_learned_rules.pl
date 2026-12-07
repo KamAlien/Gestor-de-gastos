@@ -1,12 +1,7 @@
 :- encoding(utf8).
-%================================================================================================
-% GUARDAR Y CARGAR LAS REGLAS APRENDIDAS (data/learned_rules.pl)
-% Mismo modelo que persistence_user: archivo como argumento (para poder probarlo), se cierra siempre
-% con setup_call_cleanup y se lee todo antes de tocar la memoria.
-% Solo se guardan las aprendidas: las que trae el sistema viven en confing/auto_classification.pl
-%================================================================================================
+
+:- ensure_loaded('../../datos').
 :- ensure_loaded(persistence_common).
-:- ensure_loaded('../../learned_rules_data').
 :- ensure_loaded('../../confing/auto_classification').
 
 :- dynamic learned_rules_file/1.

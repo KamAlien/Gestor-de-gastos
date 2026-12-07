@@ -2,7 +2,7 @@
 :- encoding(utf8).
 
 %==========================================================================================================================
-% COMPARACION CON EL MES PASADO
+% COMPARISON WITH LAST MONTH
 %==========================================================================================================================
 
 compare_result(Rest, Message):-
@@ -13,7 +13,8 @@ compare_result(Rest, Message):-
     Rest < 0,
     format(string(Message), "Se ha disminuido con respecto con el mes anterior", []).
 
-compare_result(0, Message):-
+compare_result(Rest, Message):-
+    Rest =:= 0,
     format(string(Message), "Se es lo mismo que el mes pasado", []).
 
 compare_with_lastmonth(Table_1, Table_2, Year, 1, Rest, Message):- 

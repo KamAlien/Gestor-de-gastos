@@ -3,10 +3,11 @@
 :- ensure_loaded('../operations/expenses').
 :- ensure_loaded('../operations/income').
 
-
-
 :- multifile alert/5.
 
+%==================================================================================================================
+% SPENDING EXCEEDS INCOME
+%==================================================================================================================
 alert(Year, Month, error, deficit, Message):-
     total_gastos(Year, Month, Spent),
     total_ingresos(Year, Month, Income),
@@ -14,6 +15,9 @@ alert(Year, Month, error, deficit, Message):-
     Extra is Spent - Income,
     format(string(Message), "Gastaste $~d más de lo que ingresaste este mes.", [Extra]).
 
+%==================================================================================================================
+% WHEN THE SPENDING PERCENTAGE EXCEEDS THE PROPOSED TARGET
+%==================================================================================================================
 alert(Year, Month, warn, over_budget(Category), Message):-
     categories(Category, _, Goal),
     Goal > 0,
@@ -23,6 +27,9 @@ alert(Year, Month, warn, over_budget(Category), Message):-
     Percent > Goal,
     format(string(Message), "En ~w llevas ~0f% del ingreso y la meta es ~w%.", [Category, Percent, Goal]).
 
+%==================================================================================================================
+% UNCLASSIFIED EXPENSES
+%==================================================================================================================
 alert(Year, Month, warn, pending, Message):-
     aggregate_all(count, expenses(Year, Month, _, _, _, pendiente, _), Count),
     Count > 0,

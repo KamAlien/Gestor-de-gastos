@@ -10,6 +10,3 @@ read_terms(Stream, Terms):-
 ensure_parent_directory(File):-
     file_directory_name(File, Directory),
     make_directory_path(Directory).
-    
-    
-    

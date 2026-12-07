@@ -1,8 +1,5 @@
 :- encoding(utf8).
-%=========================================================================================
-% GUARDAR Y CARGAR EL HISTORIAL DE PORCENTAJES DE LAS CUENTAS DE AHORRO
-% savings_account_percent(Year, Month, Day, Category, Subcategory, Percent)
-%=========================================================================================
+
 :- ensure_loaded('../../datos').
 :- ensure_loaded(persistence_common).
 

@@ -1,14 +1,14 @@
 :- encoding(utf8).
-:- ensure_loaded(persistence_categories).
-:- ensure_loaded(persistence_expenses).
+:- ensure_loaded(persistence_user).
 :- ensure_loaded(persistence_incomes).
+:- ensure_loaded(persistence_transfer).
+:- ensure_loaded(persistence_expenses).
+:- ensure_loaded(persistence_categories).
+:- ensure_loaded(persistence_learned_rules).
+:- ensure_loaded(persistence_classification).
 :- ensure_loaded(persistence_saving_percent).
 :- ensure_loaded(persistence_savings_accounts).
 :- ensure_loaded(persistence_savings_adjustments).
-:- ensure_loaded(persistence_transfer).
-:- ensure_loaded(persistence_classification).
-:- ensure_loaded(persistence_learned_rules).
-:- ensure_loaded(persistence_user).
 
 load_all_data:-
     load_categories,

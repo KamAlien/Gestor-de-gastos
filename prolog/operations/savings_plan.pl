@@ -1,17 +1,17 @@
 :- encoding(utf8).
 %==========================================================================================================================================================
-% PLAN DE AHORRO: "quiero ahorrar X en N meses"
-% 1) cuanto hay que apartar al mes
-% 2) cuanto ahorra hoy (promedio de los 3 meses anteriores con datos)
-% 3) la brecha
-% 4) de que categorias recortar, en el orden que elige el usuario, con un maximo (%)
-% 5) si aun no se alcanza: cuantos meses mas harian falta
+% SAVINGS PLAN: "I want to save X in N months"
+% 1) how much to set aside each month
+% 2) how much is currently being saved (average of the previous 3 months with data)
+% 3) the gap
+% 4) which categories to cut, in the order chosen by the user, up to a maximum (%)
+% 5) if the goal is still not reached: how many more months would be needed
 %==========================================================================================================================================================
 
-:- ensure_loaded('../datos').
 :- ensure_loaded(income).
-:- ensure_loaded(expenses).
 :- ensure_loaded(savings).
+:- ensure_loaded(expenses).
+:- ensure_loaded('../datos').
 :- ensure_loaded('../rules/valid_savings_plan').
 
 plan_duration_months(Years, Months, Total):-

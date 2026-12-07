@@ -1,6 +1,6 @@
 :- encoding(utf8).
 %===============================================================================================================================================================================
-% OPERACIONES DEL USUARIO
+% USER OPERATIONS
 %===============================================================================================================================================================================
 :- ensure_loaded(income).
 :- ensure_loaded(expenses).
@@ -18,7 +18,7 @@
 
 
 %=============================================================================================================================================================================
-% CREAR Y ACTUALIZAR UN USUARIO
+% CREATE AND UPDATE A USER
 %=============================================================================================================================================================================
 create_user(Name, Age, Email):-
     valid_user(Name, Age, Email),
@@ -27,7 +27,6 @@ create_user(Name, Age, Email):-
     assertz(user(Name, Age, Email)),
     save_user.
 
-% ACTUALIZAR SUS DATOS
 update_user( Name, Age, Email):-
     valid_user(Name, Age, Email),
     cant_user(1),
@@ -36,9 +35,8 @@ update_user( Name, Age, Email):-
     save_user.
 
 %=============================================================================================================================================================================
-% OPERACIONES CREAR ELIMINAR Y ACTUALIZAR
+% INCOME AND EXPENSES:
 %=============================================================================================================================================================================
-% INGRESOS Y GASTOS:
 register_incomes(Year, Month, Day, Description, Amount, Type):-
     create_incomes(Year, Month, Day, Description, Amount, Type).
 
@@ -51,7 +49,9 @@ register_expenses(Year, Month, Day, Description, Amount, Category, General_Descr
 delete_expenses(Year, Month, Day, Description, Amount, Category, General_Description):-
     delete_expense(Year, Month, Day, Description, Amount, Category, General_Description).
 
-% CATEGORIAS
+%=============================================================================================================================================================================
+% CATEGORIES
+%=============================================================================================================================================================================
 register_categories(Category, Description):-
     create_category(Category, Description).
 
@@ -62,25 +62,39 @@ delete_categories(Category):-
     delete_category(Category).
 
 suggest_category(Description, General_Description, Category):-
-    classify_expense(Description, General_Description, Category).
+    classify_expense(Description, General_Description, Category),
+    ((Suggested == pendiente; categories(Suggested, _, _))
+    -> Category = Suggested
+    ; Category = pendiente
+    ).
 
 change_percents_categories(List):-
     change_percents(List).
 
-% CUENTAS DE AHORRO
+%=============================================================================================================================================================================
+% SAVINGS ACCOUNTS
+%=============================================================================================================================================================================
 register_saving_account( Year, Month, Day, Category, Subcategory, Description, Percent):-
     create_saving_account( Year, Month, Day, Category, Subcategory, Description, Percent).
 
-update_saving_account(Year, Month, Day, Old_Category, Old_Subcategory, New_Category, New_Subcategory, New_Description, New_Percent):-
-    update_savings_account(Year, Month, Day, Old_Category, Old_Subcategory, New_Category, New_Subcategory, New_Description, New_Percent).
+update_saving_account(  Year, Month, Day, Old_Category, Old_Subcategory,
+                        New_Category, New_Subcategory, New_Description, New_Percent):-
+
+    update_savings_account( Year, Month, Day, Old_Category, Old_Subcategory,
+                            New_Category, New_Subcategory, New_Description, New_Percent).
 
 delete_saving_account(Year, Month, Day, Category, Subcategory):-
     delete_savings_account(Year, Month, Day, Category, Subcategory).
 
-create_transfer(Year, Month, Day, Category_Origin, Subcategory_Origin, Category_Destiny, Subcategory_Destiny, Amount):-
-    save_transfer(Year, Month, Day, Category_Origin, Subcategory_Origin, Category_Destiny, Subcategory_Destiny, Amount).
+create_transfer( Year, Month, Day, Category_Origin, Subcategory_Origin,
+                Category_Destiny, Subcategory_Destiny, Amount):-
 
-% CAMBIOS EN LOS AHORROS
+    save_transfer(  Year, Month, Day, Category_Origin, Subcategory_Origin,
+                    Category_Destiny, Subcategory_Destiny, Amount).
+
+%=============================================================================================================================================================================
+% SAVINGS CHANGES
+%=============================================================================================================================================================================
 register_change_saving(Year, Month, Day, Amount):-
     change_saving(Year, Month, Day, Amount).
 
@@ -88,9 +102,8 @@ delete_change(Year, Month, Day, Amount):-
     delete_savings_adjustments(Year, Month, Day, Amount).
 
 %===============================================================================================================================================================================
-% METODOS AUXILIARES
+% AUXILIARY METHODS
 %===============================================================================================================================================================================
-% Solo puede haber a lo sumo un usuario
 cant_user(N):-
     findall((Name, Age, Email), user(Name, Age, Email), List),
     length(List, N).

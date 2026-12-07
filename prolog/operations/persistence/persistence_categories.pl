@@ -5,12 +5,9 @@
 :- ensure_loaded('../../datos').
 :- ensure_loaded(persistence_common).
 
-% dinamico para poder cambiarlo en las pruebas y no tocar el archivo real
 :- dynamic categories_file/1.
 categories_file('data/categories.pl').
 
-% GUARDAR: escribe cada categoria que hay en memoria en el archivo.
-% La version con File como argumento existe para poder probarla con un archivo temporal.
 save_categories:-
     categories_file(File),
     save_categories(File).

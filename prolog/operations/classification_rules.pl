@@ -1,9 +1,13 @@
 :- encoding(utf8).
 
-:- ensure_loaded('../learned_rules_data').
+:- ensure_loaded('../datos').
 :- ensure_loaded('../confing/auto_classification').
 :- ensure_loaded('../rules/valid_learned_rule').
 :- ensure_loaded('persistence/persistence_learned_rules').
+
+%=============================================================================================================================================
+% OPERATIONS ON LEARNED RULES
+%=============================================================================================================================================
 
 create_learned_rule(Hint, Category, Year, Month, Day):-
     valid_learned_rule(Hint, Category, Year, Month, Day),

@@ -270,17 +270,17 @@ st.markdown(
 st.markdown("### ¿Por dónde te gustaría empezar?")
 c1, c2, c3, c4, c5 = st.columns(5)
 with c1:
-  if st.button("📝 Ir a Registro", width='stretch'):
-    st.switch_page("pages/1_registro.py")
+  if st.button("📝 Ir a Gastos", width='stretch'):
+    st.switch_page("pages/1_gastos.py")
 with c2:
-  if st.button("📊 Ver Historial", width='stretch'):
-    st.switch_page("pages/2_historial.py")
+  if st.button("📊 Ir a Ingresos", width='stretch'):
+    st.switch_page("pages/2_ingresos.py")
 with c3:
-  if st.button("🧑🏻‍💻 Ver Informe", width='stretch'):
-    st.switch_page("pages/3_informe.py")
+  if st.button("🧑🏻‍💻 Ver Historial", width='stretch'):
+    st.switch_page("pages/3_historial.py")
 with c4:
-  if st.button("⚙️ Ir a Reglas", width='stretch'):
-    st.switch_page("pages/4_Reglas.py")
+  if st.button("⚙️ Ver Informe", width='stretch'):
+    st.switch_page("pages/4_informe.py")
 with c5:
   if st.button("🏦 Abrir Plan de ahorro", width='stretch'):
     st.switch_page("pages/5_plan_de_ahorro.py")

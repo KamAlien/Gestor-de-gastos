@@ -6,7 +6,7 @@
 
 
 %=================================================================================================================================================================================================================================================================================================================================
-% VALIDAR PARAMETROS
+% VALIDATE PARAMETERS
 %=================================================================================================================================================================================================================================================================================================================================
 arguments_rules(Category, Subcategory, Description, Percent):-
     string(Description),
@@ -21,14 +21,12 @@ arguments_rules(Category, Subcategory, Description, Percent):-
 
 
 %=================================================================================================================================================================================================================================================================================================================================
-% OBTENER UNA CUENTA DE AHORRO Y PREGUNTAR SI EXISTE O NO 
+% GET A SAVINGS ACCOUNT AND CHECK WHETHER IT EXISTS
 %=================================================================================================================================================================================================================================================================================================================================
 
 get_saving_account(Category, Subcategory, Saving_account):-
     findall((Category, Subcategory, Percent), savings_account(Category, Subcategory, _, Percent), Saving_account).
 
-
-% Pregunta si la subcategoria existe
 not_exist_sb(List):-
     length(List, N),
     N == 0.
@@ -37,9 +35,8 @@ exist_sb(List):-
     length(List, N),
     N == 1.
 
-
 %===========================================================================================================================
-% CALCULA LA SUMA DE LOS PORCENTAJES DE LAS CUENTAS PARA UNA CUENTA NUEVA
+% CALCULATES THE SUM OF THE SAVINGS ACCOUNT PERCENTAGES FOR A NEW ACCOUNT
 %===========================================================================================================================
 sum_savings_account_percent(Percent, Total_percents):-
     findall(Percents, (savings_account(Category , _, _, Percents), Category \== global), List_percent),
@@ -48,9 +45,8 @@ sum_savings_account_percent(Percent, Total_percents):-
     Is_valid =< 100,
     Total_percents = Is_valid.
 
-
 %===========================================================================================================================
-% EL NOMBRE NUEVO SIRVE SI ES EL MISMO DE ANTES O SI TODAVIA NO EXISTE
+% THE NEW NAME IS VALID IF IT IS THE SAME AS BEFORE OR IF IT DOES NOT EXIST YET
 %===========================================================================================================================
 new_name_is_free(Old_Category, Old_Subcategory, New_Category, New_Subcategory):-
     (   Old_Category == New_Category,
@@ -61,7 +57,7 @@ new_name_is_free(Old_Category, Old_Subcategory, New_Category, New_Subcategory):-
 ).
 
 %===========================================================================================================================
-% MÉTODO DE ACTUALIZAR. PREGUNTA SI LOS PORCENTAJES SON DISTINTOS; SI ES ASÍ, CALCULA SI ES VÁLIDO.
+% UPDATE METHOD. CHECKS WHETHER THE PERCENTAGES ARE DIFFERENT; IF SO, CALCULATES WHETHER IT IS VALID.
 %===========================================================================================================================
 diferent_is_valid(New_Percent, Old_Percent):-
     New_Percent =\= Old_Percent, !,
