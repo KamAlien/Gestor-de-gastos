@@ -370,3 +370,9 @@ def resumen_por_mes(anio, mes, cuantos = 12):
             a, m = a - 1, 12
     return [{"anio": a, "mes": m , "ingresos": total_ingresos(a, m), "gastos": total_gastos(a, m), "ahorro": ahorro_del_mes(a, m)}
             for a, m in reversed(meses)]
+
+def gasto_por_dia(anio, mes):
+    por_dia = {}
+    for g in gastos_del_mes(anio, mes):
+        por_dia[g["dia"]] = por_dia.get(g["dia"], 0) + g["monto"]
+    return por_dia
