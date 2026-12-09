@@ -88,8 +88,12 @@ def test_rule_words_without_repeats():
     assert pb.rule_words("pan pan pan") == ["pan"]
 
 
-def test_rule_words_ignore_numbers_and_short_words():
-    assert pb.rule_words("ab pan 123") == ["pan"]
+def test_rule_words_ignore_numbers_and_one_letter_words():
+    assert pb.rule_words("x pan 123") == ["pan"]
+
+
+def test_rule_words_keep_two_letter_words():
+    assert pb.rule_words("tv ab") == ["tv", "ab"]
 
 
 def test_rule_words_empty_if_everything_is_a_stop_word():

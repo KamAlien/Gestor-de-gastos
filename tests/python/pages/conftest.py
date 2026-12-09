@@ -8,9 +8,11 @@ ROOT = Path(__file__).resolve().parents[3]          # the Gestor-de-gastos folde
 
 
 @pytest.fixture(autouse=True)
-def in_app_folder(monkeypatch, data):
-    """Prolog with test data, and the page runs from app/ just like when the application is launched."""
-    monkeypatch.chdir(ROOT / "app")
+def in_test_project(data):
+    """Prolog with test data. The folder is NOT changed: Prolog saves to the relative path data/, so
+    the pages must run from the temporary copy of the project (where the `prolog` fixture left us).
+    Moving to app/ would make every save create app/data/ with test data."""
+    return data
 
 
 @pytest.fixture(autouse=True)

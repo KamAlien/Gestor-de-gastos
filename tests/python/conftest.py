@@ -35,6 +35,7 @@ def real_data_untouched():
     before = _data_fingerprint()
     yield
     assert _data_fingerprint() == before, "A test modified the real data/ folder"
+    assert not (ROOT / "app" / "data").exists(), "A test created app/data/ (Prolog saved from the wrong folder)"
 
 
 # ------------------------------------------------------------------ real Prolog on a copy
