@@ -1,3 +1,4 @@
+"""Bridge between Streamlit and Prolog (Janus). The pages only talk to Prolog through this module."""
 from pathlib import Path
 import json
 import janus_swi as janus
@@ -271,7 +272,7 @@ def _strip_accents(text):
 def rule_words(text):
     """Words of a description that are useful as a rule (lowercase, not repeated, at least 3 letters)."""
     seen = []
-    for p in re.findall(r"[^\W\d_]{3,}", str(text).lower()):
+    for p in re.findall(r"[^\W\d_]{2,}", str(text).lower()):
         if _strip_accents(p) in STOP_WORDS or p in seen:
             continue
         seen.append(p)
