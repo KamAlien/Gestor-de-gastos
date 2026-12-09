@@ -1,11 +1,12 @@
-"""Configuracion comun de los tests de Python (pytest).
+"""Common setup for the Python tests (pytest).
 
-Hay tres capas de tests:
-  test_puente_prolog.py    -> el puente: primero sin Prolog (goals), luego contra Prolog real con datos de prueba
-  pages/test_<pagina>.py   -> las paginas de Streamlit cargan y reaccionan (AppTest)
+There are three layers of tests:
+  test_puente_prolog.py    -> the bridge builds the right goals (no Prolog, nothing is touched)
+                              and the bridge against real Prolog, with test data
+  pages/test_*.py          -> the Streamlit pages load and react (AppTest)
 
-Los tests que usan Prolog real trabajan sobre una COPIA temporal del proyecto, y al final se
-comprueba que la carpeta data/ de verdad no cambio.
+The tests that use real Prolog work on a temporary COPY of the project, and at the end it is
+checked that the real data/ folder did not change.
 """
 import hashlib
 import os
@@ -15,51 +16,52 @@ from pathlib import Path
 
 import pytest
 
-RAIZ = Path(__file__).resolve().parents[2]          # carpeta Gestor-de-gastos
-sys.path.insert(0, str(RAIZ / "app"))               # para poder hacer: import puente_prolog
+ROOT = Path(__file__).resolve().parents[2]          # the Gestor-de-gastos folder
+sys.path.insert(0, str(ROOT / "app"))               # so that `import puente_prolog` works
 
 
-# ------------------------------------------------------------------ vigilante de data/
-def _huella_data():
-    carpeta = RAIZ / "data"
-    if not carpeta.exists():
+# ------------------------------------------------------------------ watchdog for data/
+def _data_fingerprint():
+    """MD5 of every .pl file in the real data/ folder."""
+    folder = ROOT / "data"
+    if not folder.exists():
         return {}
-    return {p.name: hashlib.md5(p.read_bytes()).hexdigest() for p in sorted(carpeta.glob("*.pl"))}
+    return {p.name: hashlib.md5(p.read_bytes()).hexdigest() for p in sorted(folder.glob("*.pl"))}
 
 
 @pytest.fixture(scope="session", autouse=True)
-def data_real_intacta():
-    """Si algun test cambia la carpeta data/ real, toda la corrida falla."""
-    antes = _huella_data()
+def real_data_untouched():
+    """If any test changes the real data/ folder, the whole run fails."""
+    before = _data_fingerprint()
     yield
-    assert _huella_data() == antes, "Algun test modifico la carpeta data/ real"
+    assert _data_fingerprint() == before, "A test modified the real data/ folder"
 
 
-# ------------------------------------------------------------------ Prolog real sobre una copia
+# ------------------------------------------------------------------ real Prolog on a copy
 @pytest.fixture(scope="session")
 def prolog(tmp_path_factory):
-    """Carga Prolog UNA vez (Janus solo permite una) usando una copia del proyecto en una carpeta temporal."""
+    """Load Prolog ONCE (Janus allows only one) using a copy of the project in a temporary folder."""
     import puente_prolog as pb
-    copia = tmp_path_factory.mktemp("proyecto")
-    shutil.copytree(RAIZ / "prolog", copia / "prolog")
-    (copia / "data").mkdir()
-    pb.RAIZ = copia
-    pb.Archivo_prolog = copia / "prolog" / "main.pl"
+    copy = tmp_path_factory.mktemp("project")
+    shutil.copytree(ROOT / "prolog", copy / "prolog")
+    (copy / "data").mkdir()
+    pb.ROOT = copy
+    pb.PROLOG_FILE = copy / "prolog" / "main.pl"
     cwd = os.getcwd()
-    os.chdir(copia)
-    pb.iniciar()
+    os.chdir(copy)
+    pb.start()
     yield pb
     os.chdir(cwd)
 
 
-DINAMICOS = [
+DYNAMIC = [
     "categories(_, _, _)", "expenses(_, _, _, _, _, _, _)", "incomes(_, _, _, _, _, _)",
     "savings_adjustments(_, _, _, _)", "savings_account(_, _, _, _)",
     "savings_account_percent(_, _, _, _, _, _)", "transfer_money(_, _, _, _, _, _, _, _)",
     "user(_, _, _)", "learned_rule(_, _, _, _, _)",
 ]
 
-HECHOS_BASE = [
+BASE_FACTS = [
     'categories(necesidad, "Gastos basicos", 50)',
     'categories(deseo, "Gustos", 30)',
     'categories(ahorro, "Ahorro del mes", 20)',
@@ -84,11 +86,11 @@ HECHOS_BASE = [
 
 
 @pytest.fixture
-def datos(prolog):
-    """Deja Prolog con los datos de prueba de siempre, para que cada test arranque igual."""
+def data(prolog):
+    """Leave Prolog with the usual test data, so that every test starts the same way."""
     import janus_swi as janus
-    for patron in DINAMICOS:
-        janus.query_once("retractall(%s)" % patron)
-    for hecho in HECHOS_BASE:
-        janus.query_once("assertz(%s)" % hecho)
+    for pattern in DYNAMIC:
+        janus.query_once("retractall(%s)" % pattern)
+    for fact in BASE_FACTS:
+        janus.query_once("assertz(%s)" % fact)
     return prolog

@@ -1,9 +1,9 @@
-"""Tests de app/puente_prolog.py. Dos partes:
+"""Tests of app/puente_prolog.py. Two parts:
 
-  1. SIN Prolog:  se sustituye consultar_una / consultar_todas por un espia que guarda el goal que el
-                  puente arma y devuelve lo que el test le diga. No toca datos ni arranca Prolog.
-  2. CON Prolog:  el puente contra Prolog real (Janus), con datos de prueba sobre una copia temporal del
-                  proyecto. Cada test pide el fixture `datos` (ver conftest.py).
+  1. WITHOUT Prolog:  query_one / get_all_results are replaced by a spy that stores the goal the bridge
+                      builds and returns whatever the test tells it to. Nothing is touched and Prolog is not started.
+  2. WITH Prolog:     the bridge against real Prolog (Janus), with test data on a temporary copy of the
+                      project. Each test asks for the `data` fixture (see conftest.py).
 """
 import pytest
 import puente_prolog as pb
@@ -11,753 +11,757 @@ import puente_prolog as pb
 OK = {"truth": True}
 
 
-class Espia:
-    """Guarda los goals recibidos. `una` y `todas` pueden ser un valor fijo o una funcion(goal)."""
-    def __init__(self, una=OK, todas=None):
+class Spy:
+    """Stores the goals it receives. `one` and `many` can be a fixed value or a function(goal)."""
+    def __init__(self, one=OK, many=None):
         self.goals = []
-        self.una = una
-        self.todas = [] if todas is None else todas
+        self.one = one
+        self.many = [] if many is None else many
 
-    def consultar_una(self, goal):
+    def query_one(self, goal):
         self.goals.append(goal)
-        r = self.una(goal) if callable(self.una) else self.una
-        return r
+        return self.one(goal) if callable(self.one) else self.one
 
-    def consultar_todas(self, goal):
+    def get_all_results(self, goal):
         self.goals.append(goal)
-        return self.todas(goal) if callable(self.todas) else self.todas
+        return self.many(goal) if callable(self.many) else self.many
 
 
 @pytest.fixture
-def espiar(monkeypatch):
-    def _espiar(una=OK, todas=None):
-        e = Espia(una, todas)
-        monkeypatch.setattr(pb, "consultar_una", e.consultar_una)
-        monkeypatch.setattr(pb, "consultar_todas", e.consultar_todas)
-        return e
-    return _espiar
+def spy(monkeypatch):
+    """spy(one=..., many=...) -> Spy already plugged into the bridge."""
+    def _spy(one=OK, many=None):
+        s = Spy(one, many)
+        monkeypatch.setattr(pb, "query_one", s.query_one)
+        monkeypatch.setattr(pb, "get_all_results", s.get_all_results)
+        return s
+    return _spy
 
 
-# ------------------------------------------------------------------ convertir Python -> Prolog
-def test_atomo_simple():
-    assert pb.atomo("necesidad") == "'necesidad'"
+# ------------------------------------------------------------------ Python -> Prolog conversion
+def test_atom_simple():
+    assert pb.atom("necesidad") == "'necesidad'"
 
 
-def test_atomo_con_comilla_simple():
-    assert pb.atomo("it's") == "'it\\'s'"
+def test_atom_with_single_quote():
+    assert pb.atom("it's") == "'it\\'s'"
 
 
-def test_atomo_con_barra():
-    assert pb.atomo("a\\b") == "'a\\\\b'"
+def test_atom_with_backslash():
+    assert pb.atom("a\\b") == "'a\\\\b'"
 
 
-def test_atomo_acepta_numeros():
-    assert pb.atomo(5) == "'5'"
+def test_atom_accepts_numbers():
+    assert pb.atom(5) == "'5'"
 
 
-def test_cadena_simple():
-    assert pb.cadena("Super mercado") == '"Super mercado"'
+def test_string_simple():
+    assert pb.string("Super mercado") == '"Super mercado"'
 
 
-def test_cadena_con_comillas_dobles():
-    assert pb.cadena('dijo "hola"') == '"dijo \\"hola\\""'
+def test_string_with_double_quotes():
+    assert pb.string('dijo "hola"') == '"dijo \\"hola\\""'
 
 
-def test_cadena_conserva_tildes():
-    assert pb.cadena("Café") == '"Café"'
+def test_string_keeps_accents():
+    assert pb.string("Café") == '"Café"'
 
 
-def test_prioridades_en_formato_prolog():
-    assert pb._prioridades_prolog([("deseo", 50), ("necesidad", 10)]) == "['deseo'-50.0,'necesidad'-10.0]"
+def test_priorities_in_prolog_format():
+    assert pb._priorities_to_prolog([("deseo", 50), ("necesidad", 10)]) == "['deseo'-50.0,'necesidad'-10.0]"
 
 
-def test_prioridades_vacias():
-    assert pb._prioridades_prolog([]) == "[]"
+def test_empty_priorities():
+    assert pb._priorities_to_prolog([]) == "[]"
 
 
-# ------------------------------------------------------------------ palabras de una descripcion
-def test_sin_tildes():
-    assert pb._sin_tildes("canción áéíóú") == "cancion aeiou"
+# ------------------------------------------------------------------ words of a description
+def test_strip_accents():
+    assert pb._strip_accents("canción áéíóú") == "cancion aeiou"
 
 
-def test_palabras_quita_las_vacias():
-    assert pb.palabras_de("Fui a comer aguacate") == ["comer", "aguacate"]
+def test_rule_words_drop_stop_words():
+    assert pb.rule_words("Fui a comer aguacate") == ["comer", "aguacate"]
 
 
-def test_palabras_sin_repetir():
-    assert pb.palabras_de("pan pan pan") == ["pan"]
+def test_rule_words_without_repeats():
+    assert pb.rule_words("pan pan pan") == ["pan"]
 
 
-def test_palabras_ignora_numeros_y_cortas():
-    assert pb.palabras_de("ab pan 123") == ["pan"]
+def test_rule_words_ignore_numbers_and_short_words():
+    assert pb.rule_words("ab pan 123") == ["pan"]
 
 
-def test_palabras_vacia_si_todo_es_vacio():
-    assert pb.palabras_de("me fui de la") == []
+def test_rule_words_empty_if_everything_is_a_stop_word():
+    assert pb.rule_words("me fui de la") == []
 
 
-def test_palabras_vacias_con_tilde():
-    assert pb.palabras_de("Compré café") == ["café"]
+def test_rule_words_stop_words_with_accents():
+    assert pb.rule_words("Compré café") == ["café"]
 
 
-def test_palabras_en_minusculas():
-    assert pb.palabras_de("AGUACATE") == ["aguacate"]
+def test_rule_words_in_lowercase():
+    assert pb.rule_words("AGUACATE") == ["aguacate"]
 
 
-def test_nombre_de_cuenta_global():
-    assert pb._nombre_cuenta("global", "lo que sea") == "Cuenta global"
+def test_account_name_global():
+    assert pb._account_name("global", "anything") == "Cuenta global"
 
 
-def test_nombre_de_cuenta_normal():
-    assert pb._nombre_cuenta("deseo", "viajes") == "deseo · viajes"
+def test_account_name_normal():
+    assert pb._account_name("deseo", "viajes") == "deseo · viajes"
 
 
-# ------------------------------------------------------------------ numeros que devuelve (o cero si falla)
-@pytest.mark.parametrize("funcion, goal", [
-    (pb.total_ingresos, "total_ingresos(2026, 3, T)"),
-    (pb.total_gastos, "total_gastos(2026, 3, T)"),
-    (pb.ahorro_del_mes, "total_month_saving(2026, 3, T)"),
+# ------------------------------------------------------------------ numbers it returns (or zero if it fails)
+@pytest.mark.parametrize("function, goal", [
+    (pb.total_incomes, "total_incomes(2026, 3, T)"),
+    (pb.total_expenses, "total_expenses(2026, 3, T)"),
+    (pb.monthly_savings, "total_month_saving(2026, 3, T)"),
 ])
-def test_totales_arman_el_goal_y_devuelven_el_valor(espiar, funcion, goal):
-    e = espiar(una={"truth": True, "T": 1700})
-    assert funcion(2026, 3) == 1700
-    assert e.goals == [goal]
+def test_totals_build_the_goal_and_return_the_value(spy, function, goal):
+    s = spy(one={"truth": True, "T": 1700})
+    assert function(2026, 3) == 1700
+    assert s.goals == [goal]
 
 
-@pytest.mark.parametrize("funcion", [pb.total_ingresos, pb.total_gastos, pb.ahorro_del_mes])
-def test_totales_dan_cero_si_prolog_falla(espiar, funcion):
-    espiar(una=None)
-    assert funcion(2026, 3) == 0
+@pytest.mark.parametrize("function", [pb.total_incomes, pb.total_expenses, pb.monthly_savings])
+def test_totals_are_zero_if_prolog_fails(spy, function):
+    spy(one=None)
+    assert function(2026, 3) == 0
 
 
-def test_gasto_por_categoria(espiar):
-    e = espiar(una={"truth": True, "T": 300})
-    assert pb.gasto_por_categoria("deseo", 2026, 3) == 300
-    assert e.goals == ["total_gasto_por_categoria('deseo', 2026, 3, T)"]
+def test_expense_by_category(spy):
+    s = spy(one={"truth": True, "T": 300})
+    assert pb.expense_by_category("deseo", 2026, 3) == 300
+    assert s.goals == ["expense_by_category('deseo', 2026, 3, T)"]
 
 
-def test_porcentajes(espiar):
-    e = espiar(una={"truth": True, "P": 42})
-    assert pb.porcentaje_categoria("deseo", 2026, 3) == 42
-    assert pb.porcentaje_gasto_total(2026, 3) == 42
-    assert pb.porcentaje_ahorro(2026, 3) == 42
-    assert e.goals == ["porcentaje_gasto_por_categoria('deseo', 2026, 3, P)",
-                       "porcentaje_gasto_total(2026, 3, P)", "porcentaje_ahorro(2026, 3, P)"]
+def test_percentages(spy):
+    s = spy(one={"truth": True, "P": 42})
+    assert pb.category_percentage("deseo", 2026, 3) == 42
+    assert pb.total_spending_percentage(2026, 3) == 42
+    assert pb.savings_percentage(2026, 3) == 42
+    assert s.goals == ["spending_percentage_by_category('deseo', 2026, 3, P)",
+                       "total_spending_percentage(2026, 3, P)", "savings_percentage(2026, 3, P)"]
 
 
-def test_porcentajes_cero_si_falla(espiar):
-    espiar(una=None)
-    assert pb.porcentaje_categoria("deseo", 2026, 3) == 0
-    assert pb.porcentaje_gasto_total(2026, 3) == 0
-    assert pb.porcentaje_ahorro(2026, 3) == 0
+def test_percentages_are_zero_if_prolog_fails(spy):
+    spy(one=None)
+    assert pb.category_percentage("deseo", 2026, 3) == 0
+    assert pb.total_spending_percentage(2026, 3) == 0
+    assert pb.savings_percentage(2026, 3) == 0
 
 
-def test_comparar_devuelve_diferencia_y_mensaje(espiar):
-    espiar(una={"truth": True, "R": 50, "M": "Gastaste mas"})
-    r = pb.comparar(2026, 3)
-    assert r["gastos"] == {"diferencia": 50, "mensaje": "Gastaste mas"}
-    assert set(r) == {"gastos", "ingresos", "ahorro"}
+def test_compare_returns_difference_and_message(spy):
+    spy(one={"truth": True, "R": 50, "M": "Gastaste mas"})
+    r = pb.compare(2026, 3)
+    assert r["expenses"] == {"difference": 50, "message": "Gastaste mas"}
+    assert set(r) == {"expenses", "incomes", "savings"}
 
 
-def test_comparar_none_si_prolog_falla(espiar):
-    espiar(una=None)
-    assert pb.comparar(2026, 3) == {"gastos": None, "ingresos": None, "ahorro": None}
+def test_compare_is_none_if_prolog_fails(spy):
+    spy(one=None)
+    assert pb.compare(2026, 3) == {"expenses": None, "incomes": None, "savings": None}
 
 
-def test_informe_junta_todo(espiar):
-    def una(goal):
-        return {"truth": True, "T": 10}
-    espiar(una=una, todas=lambda g: [{"C": "necesidad"}, {"C": "deseo"}])
-    r = pb.informe_mes(2026, 3)
-    assert r == {"ingresos": 10, "gastos": 10, "ahorro": 10, "por_categoria": {"necesidad": 10, "deseo": 10}}
+def test_monthly_report_gathers_everything(spy):
+    spy(one={"truth": True, "T": 10}, many=lambda g: [{"C": "necesidad"}, {"C": "deseo"}])
+    r = pb.monthly_report(2026, 3)
+    assert r == {"incomes": 10, "expenses": 10, "savings": 10, "by_category": {"necesidad": 10, "deseo": 10}}
 
 
-# ------------------------------------------------------------------ listas de categorias y tipos
-def test_categorias_gasto(espiar):
-    e = espiar(todas=[{"C": "necesidad"}, {"C": "deseo"}])
-    assert pb.categorias_gasto() == ["necesidad", "deseo"]
-    assert e.goals == ["expenses_type(C)"]
+# ------------------------------------------------------------------ lists of categories and types
+def test_expense_categories(spy):
+    s = spy(many=[{"C": "necesidad"}, {"C": "deseo"}])
+    assert pb.expense_categories() == ["necesidad", "deseo"]
+    assert s.goals == ["expenses_type(C)"]
 
 
-def test_tipo_ingreso(espiar):
-    e = espiar(todas=[{"T": "salario"}])
-    assert pb.tipo_ingreso() == ["salario"]
-    assert e.goals == ["income_type(T)"]
+def test_income_type(spy):
+    s = spy(many=[{"T": "salario"}])
+    assert pb.income_type() == ["salario"]
+    assert s.goals == ["income_type(T)"]
 
 
-def test_todas_las_categorias(espiar):
-    espiar(todas=[{"C": "necesidad"}, {"C": "ahorro"}])
-    assert pb.todas_las_categorias() == ["necesidad", "ahorro"]
+def test_all_categories(spy):
+    spy(many=[{"C": "necesidad"}, {"C": "ahorro"}])
+    assert pb.all_categories() == ["necesidad", "ahorro"]
 
 
-def test_metas_categorias(espiar):
-    espiar(todas=[{"C": "necesidad", "P": 50}, {"C": "deseo", "P": 30}])
-    assert pb.metas_categorias() == {"necesidad": 50, "deseo": 30}
+def test_category_goals(spy):
+    spy(many=[{"C": "necesidad", "P": 50}, {"C": "deseo", "P": 30}])
+    assert pb.category_goals() == {"necesidad": 50, "deseo": 30}
 
 
-def test_categorias_detalle_no_repite_nombres(espiar):
-    espiar(todas=[{"C": "deseo", "D": "Gustos", "P": 30}, {"C": "deseo", "D": "Gustos", "P": 30},
-                  {"C": "necesidad", "D": "Basico", "P": 50}])
-    assert pb.categorias_detalle() == [{"nombre": "deseo", "descripcion": "Gustos", "porcentaje": 30},
-                                       {"nombre": "necesidad", "descripcion": "Basico", "porcentaje": 50}]
+def test_category_details_do_not_repeat_names(spy):
+    spy(many=[{"C": "deseo", "D": "Gustos", "P": 30}, {"C": "deseo", "D": "Gustos", "P": 30},
+              {"C": "necesidad", "D": "Basico", "P": 50}])
+    assert pb.category_details() == [{"name": "deseo", "description": "Gustos", "percentage": 30},
+                                     {"name": "necesidad", "description": "Basico", "percentage": 50}]
 
 
-# ------------------------------------------------------------------ clasificador
-def test_clasificar_arma_el_goal(espiar):
-    e = espiar(una={"truth": True, "C": "necesidad"})
-    assert pb.clasificar("Doctor", "hospital") == "necesidad"
-    assert e.goals == ['suggest_category("Doctor", "hospital", C)']
+# ------------------------------------------------------------------ classifier
+def test_classify_builds_the_goal(spy):
+    s = spy(one={"truth": True, "C": "necesidad"})
+    assert pb.classify("Doctor", "hospital") == "necesidad"
+    assert s.goals == ['suggest_category("Doctor", "hospital", C)']
 
 
-def test_clasificar_da_pendiente_si_no_sabe(espiar):
-    espiar(una=None)
-    assert pb.clasificar("Aguacate", "mercado") == "pendiente"
+def test_classify_gives_pendiente_if_it_does_not_know(spy):
+    spy(one=None)
+    assert pb.classify("Aguacate", "mercado") == "pendiente"
 
 
-# ------------------------------------------------------------------ acciones: arman el goal y dicen si Prolog acepto
-GASTO = {"anio": 2026, "mes": 12, "dia": 5, "descripcion": "Cine", "monto": 40, "categoria": "deseo", "general": "Ocio"}
-INGRESO = {"anio": 2026, "mes": 12, "dia": 5, "descripcion": "Salario", "monto": 1000, "tipo": "salario"}
+# ------------------------------------------------------------------ actions: they build the goal and say if Prolog accepted
+EXPENSE = {"year": 2026, "month": 12, "day": 5, "description": "Cine", "amount": 40, "category": "deseo",
+           "general_description": "Ocio"}
+INCOME = {"year": 2026, "month": 12, "day": 5, "description": "Salario", "amount": 1000, "type": "salario"}
 
-ACCIONES = [
-    ("registrar_gasto", lambda: pb.registrar_gasto(2026, 12, 5, "Cine", 40, "deseo", "Ocio"),
+ACTIONS = [
+    ("register_expense", lambda: pb.register_expense(2026, 12, 5, "Cine", 40, "deseo", "Ocio"),
      'register_expenses(2026, 12, 5, "Cine", 40, \'deseo\', "Ocio")'),
-    ("registrar_ingresos", lambda: pb.registrar_ingresos(2026, 12, 5, "Salario", 1000, "salario"),
+    ("register_incomes", lambda: pb.register_incomes(2026, 12, 5, "Salario", 1000, "salario"),
      'register_incomes(2026, 12, 5, "Salario", 1000, \'salario\')'),
-    ("eliminar_gasto", lambda: pb.eliminar_gasto(GASTO),
+    ("delete_expense", lambda: pb.delete_expense(EXPENSE),
      'delete_expenses(2026, 12, 5, "Cine", 40, \'deseo\', "Ocio")'),
-    ("eliminar_ingreso", lambda: pb.eliminar_ingreso(INGRESO),
+    ("delete_income", lambda: pb.delete_income(INCOME),
      'delete_income(2026, 12, 5, "Salario", 1000, \'salario\')'),
-    ("crear_categoria", lambda: pb.crear_categoria("mascotas", "Perros y gatos"),
+    ("create_category", lambda: pb.create_category("mascotas", "Perros y gatos"),
      'register_categories(\'mascotas\', "Perros y gatos")'),
-    ("renombrar_categoria", lambda: pb.renombrar_categoria("deseo", "Ambicion", "Gustos"),
+    ("rename_category", lambda: pb.rename_category("deseo", "Ambicion", "Gustos"),
      'update_categories(\'deseo\', \'Ambicion\', "Gustos")'),
-    ("eliminar_categoria", lambda: pb.eliminar_categoria("mascotas"),
+    ("delete_category", lambda: pb.delete_category("mascotas"),
      "delete_categories('mascotas')"),
-    ("cambiar_porcentajes", lambda: pb.cambiar_porcentajes({"necesidad": 50, "deseo": 30}),
+    ("change_percentages", lambda: pb.change_percentages({"necesidad": 50, "deseo": 30}),
      "change_percents_categories(['necesidad'-50, 'deseo'-30])"),
-    ("aprender_regla", lambda: pb.aprender_regla("aguacate", "necesidad", 2026, 12, 5),
+    ("learn_rule", lambda: pb.learn_rule("aguacate", "necesidad", 2026, 12, 5),
      "learn_rule(\"aguacate\", 'necesidad', 2026, 12, 5)"),
-    ("olvidar_regla", lambda: pb.olvidar_regla("aguacate", "necesidad"),
+    ("forget_rule", lambda: pb.forget_rule("aguacate", "necesidad"),
      "forget_rule(\"aguacate\", 'necesidad')"),
-    ("crear_cuenta_ahorro", lambda: pb.crear_cuenta_ahorro(2026, 12, 5, "deseo", "viajes", "Vacaciones", 10),
+    ("create_savings_account", lambda: pb.create_savings_account(2026, 12, 5, "deseo", "viajes", "Vacaciones", 10),
      "register_saving_account(2026, 12, 5, 'deseo', \"viajes\", \"Vacaciones\", 10)"),
-    ("eliminar_cuenta_ahorro", lambda: pb.eliminar_cuenta_ahorro(2026, 12, 5, "deseo", "viajes"),
+    ("delete_savings_account", lambda: pb.delete_savings_account(2026, 12, 5, "deseo", "viajes"),
      "delete_saving_account(2026, 12, 5, 'deseo', \"viajes\")"),
-    ("transferir_dinero", lambda: pb.transferir_dinero(2026, 12, 5, ("necesidad", "hospital"), ("deseo", "viajes"), 10),
+    ("transfer_funds", lambda: pb.transfer_funds(2026, 12, 5, ("necesidad", "hospital"), ("deseo", "viajes"), 10),
      "create_transfer(2026, 12, 5, 'necesidad', \"hospital\", 'deseo', \"viajes\", 10)"),
-    ("ajustar_ahorro", lambda: pb.ajustar_ahorro(2026, 12, 5, 100),
+    ("adjust_savings", lambda: pb.adjust_savings(2026, 12, 5, 100),
      "register_change_saving(2026, 12, 5, 100)"),
-    ("eliminar_ajuste_ahorro", lambda: pb.eliminar_ajuste_ahorro(2026, 12, 5, 100),
+    ("delete_savings_adjustment", lambda: pb.delete_savings_adjustment(2026, 12, 5, 100),
      "delete_change(2026, 12, 5, 100)"),
 ]
-IDS = [a[0] for a in ACCIONES]
+IDS = [a[0] for a in ACTIONS]
 
 
-@pytest.mark.parametrize("nombre, llamar, goal", ACCIONES, ids=IDS)
-def test_accion_arma_el_goal(espiar, nombre, llamar, goal):
-    e = espiar(una=OK)
-    llamar()
-    assert e.goals[-1] == goal
+@pytest.mark.parametrize("name, call, goal", ACTIONS, ids=IDS)
+def test_action_builds_the_goal(spy, name, call, goal):
+    s = spy(one=OK)
+    call()
+    assert s.goals[-1] == goal
 
 
-@pytest.mark.parametrize("nombre, llamar, goal", ACCIONES, ids=IDS)
-def test_accion_dice_true_si_prolog_acepta(espiar, nombre, llamar, goal):
-    espiar(una=OK)
-    assert llamar() is True
+@pytest.mark.parametrize("name, call, goal", ACTIONS, ids=IDS)
+def test_action_says_true_if_prolog_accepts(spy, name, call, goal):
+    spy(one=OK)
+    assert call() is True
 
 
-@pytest.mark.parametrize("nombre, llamar, goal", ACCIONES, ids=IDS)
-def test_accion_dice_false_si_prolog_rechaza(espiar, nombre, llamar, goal):
-    espiar(una=None)
-    assert llamar() is False
+@pytest.mark.parametrize("name, call, goal", ACTIONS, ids=IDS)
+def test_action_says_false_if_prolog_rejects(spy, name, call, goal):
+    spy(one=None)
+    assert call() is False
 
 
-# ------------------------------------------------------------------ usuario
-def test_obtener_usuario_devuelve_tupla(espiar):
-    espiar(una={"truth": True, "N": "Kam", "A": 20, "E": "k@x.com"})
-    assert pb.obtener_usuario() == ("Kam", 20, "k@x.com")
+# ------------------------------------------------------------------ user
+def test_get_user_returns_a_tuple(spy):
+    spy(one={"truth": True, "N": "Kam", "A": 20, "E": "k@x.com"})
+    assert pb.get_user() == ("Kam", 20, "k@x.com")
 
 
-def test_obtener_usuario_none_si_no_hay(espiar):
-    espiar(una=None)
-    assert pb.obtener_usuario() is None
+def test_get_user_is_none_if_there_is_none(spy):
+    spy(one=None)
+    assert pb.get_user() is None
 
 
-def test_guardar_usuario_crea_si_no_existe(espiar):
-    def una(goal):
+def test_save_user_creates_if_it_does_not_exist(spy):
+    def one(goal):
         return None if goal.startswith("user(") else OK
-    e = espiar(una=una)
-    assert pb.guardar_usuario("Kam", 20, "k@x.com") is True
-    assert e.goals[-1] == 'create_user("Kam", 20, "k@x.com")'
+    s = spy(one=one)
+    assert pb.save_user("Kam", 20, "k@x.com") is True
+    assert s.goals[-1] == 'create_user("Kam", 20, "k@x.com")'
 
 
-def test_guardar_usuario_actualiza_si_existe(espiar):
-    def una(goal):
+def test_save_user_updates_if_it_exists(spy):
+    def one(goal):
         return {"truth": True, "N": "Kam", "A": 20, "E": "k@x.com"} if goal.startswith("user(") else OK
-    e = espiar(una=una)
-    assert pb.guardar_usuario("Kam", 21, "k@x.com") is True
-    assert e.goals[-1] == 'update_user("Kam", 21, "k@x.com")'
+    s = spy(one=one)
+    assert pb.save_user("Kam", 21, "k@x.com") is True
+    assert s.goals[-1] == 'update_user("Kam", 21, "k@x.com")'
 
 
-# ------------------------------------------------------------------ gastos e ingresos del mes
-def test_gastos_del_mes_mas_reciente_primero(espiar):
-    espiar(todas=[{"D": 1, "Desc": "Renta", "A": 1000, "C": "necesidad", "G": "alquiler"},
-                  {"D": 4, "Desc": "Doctor", "A": 100, "C": "necesidad", "G": "hospital"}])
-    gastos = pb.gastos_del_mes(2026, 3)
-    assert [g["dia"] for g in gastos] == [4, 1]
-    assert gastos[0] == {"anio": 2026, "mes": 3, "dia": 4, "descripcion": "Doctor", "monto": 100,
-                         "categoria": "necesidad", "general": "hospital"}
+# ------------------------------------------------------------------ expenses and incomes of the month
+def test_monthly_expenses_newest_first(spy):
+    spy(many=[{"D": 1, "Desc": "Renta", "A": 1000, "C": "necesidad", "G": "alquiler"},
+              {"D": 4, "Desc": "Doctor", "A": 100, "C": "necesidad", "G": "hospital"}])
+    expenses = pb.monthly_expenses(2026, 3)
+    assert [e["day"] for e in expenses] == [4, 1]
+    assert expenses[0] == {"year": 2026, "month": 3, "day": 4, "description": "Doctor", "amount": 100,
+                           "category": "necesidad", "general_description": "hospital"}
 
 
-def test_ingresos_del_mes_mas_reciente_primero(espiar):
-    espiar(todas=[{"D": 2, "Desc": "Salario", "A": 1000, "T": "salario"},
-                  {"D": 4, "Desc": "Regalo", "A": 200, "T": "ingreso_extra"}])
-    assert [i["dia"] for i in pb.ingresos_del_mes(2026, 3)] == [4, 2]
+def test_monthly_incomes_newest_first(spy):
+    spy(many=[{"D": 2, "Desc": "Salario", "A": 1000, "T": "salario"},
+              {"D": 4, "Desc": "Regalo", "A": 200, "T": "ingreso_extra"}])
+    assert [i["day"] for i in pb.monthly_incomes(2026, 3)] == [4, 2]
 
 
-def test_contadores(espiar):
-    espiar(todas=[{}, {}, {}])
-    assert pb.numero_ingresos(2026, 3) == 3
-    assert pb.numero_gastos(2026, 3) == 3
-    assert pb.gastos_pendientes(2026, 3) == 3
+def test_counters(spy):
+    spy(many=[{}, {}, {}])
+    assert pb.number_of_incomes(2026, 3) == 3
+    assert pb.number_of_expenses(2026, 3) == 3
+    assert pb.pending_expenses(2026, 3) == 3
 
 
-def test_ultimos_gastos_toma_los_mas_nuevos_de_cualquier_mes(espiar):
-    filas = [{"Y": 2026, "M": 2, "D": 28, "Desc": "a", "A": 1, "C": "x", "G": "g"},
-             {"Y": 2026, "M": 3, "D": 4, "Desc": "b", "A": 2, "C": "x", "G": "g"},
-             {"Y": 2026, "M": 3, "D": 1, "Desc": "c", "A": 3, "C": "x", "G": "g"}]
-    espiar(todas=filas)
-    assert [g["descripcion"] for g in pb.ultimos_gastos(2)] == ["b", "c"]
+def test_recent_expenses_take_the_newest_from_any_month(spy):
+    rows = [{"Y": 2026, "M": 2, "D": 28, "Desc": "a", "A": 1, "C": "x", "G": "g"},
+            {"Y": 2026, "M": 3, "D": 4, "Desc": "b", "A": 2, "C": "x", "G": "g"},
+            {"Y": 2026, "M": 3, "D": 1, "Desc": "c", "A": 3, "C": "x", "G": "g"}]
+    spy(many=rows)
+    assert [e["description"] for e in pb.recent_expenses(2)] == ["b", "c"]
 
 
-def test_usos_de_una_categoria(espiar):
-    espiar(todas=lambda goal: [{}, {}] if goal.startswith("expenses") else [{}])
-    assert pb.usos_categoria("deseo") == {"gastos": 2, "cuentas": 1}
+def test_expenses_by_day_adds_up_each_day(spy):
+    spy(many=[{"D": 1, "Desc": "a", "A": 10, "C": "x", "G": "g"},
+              {"D": 1, "Desc": "b", "A": 5, "C": "x", "G": "g"},
+              {"D": 3, "Desc": "c", "A": 7, "C": "x", "G": "g"}])
+    assert pb.expenses_by_day(2026, 3) == {1: 15, 3: 7}
 
 
-# ------------------------------------------------------------------ alertas
-def test_alertas_ordena_error_antes_que_aviso(espiar):
-    espiar(todas=[{"N": "warn", "C": "low_savings", "M": "a"}, {"N": "error", "C": "negative_account(x)", "M": "b"}])
-    assert [a["nivel"] for a in pb.alertas(2026, 3)] == ["error", "warn"]
+def test_monthly_summary_crosses_the_year_and_goes_oldest_first(monkeypatch):
+    monkeypatch.setattr(pb, "total_incomes", lambda y, m: m)
+    monkeypatch.setattr(pb, "total_expenses", lambda y, m: m * 2)
+    monkeypatch.setattr(pb, "monthly_savings", lambda y, m: -m)
+    rows = pb.monthly_summary(2026, 2, how_many=3)
+    assert [(r["year"], r["month"]) for r in rows] == [(2025, 12), (2026, 1), (2026, 2)]
+    assert rows[0] == {"year": 2025, "month": 12, "incomes": 12, "expenses": 24, "savings": -12}
 
 
-def test_alertas_filtra_por_tipo(espiar):
-    espiar(todas=[{"N": "warn", "C": "low_savings", "M": "a"}, {"N": "error", "C": "negative_account(x)", "M": "b"}])
-    r = pb.alertas(2026, 3, tipos=["low_savings"])
-    assert [a["codigo"] for a in r] == ["low_savings"]
+def test_category_usage(spy):
+    spy(many=lambda goal: [{}, {}] if goal.startswith("expenses") else [{}])
+    assert pb.category_usage("deseo") == {"expenses": 2, "accounts": 1}
 
 
-# ------------------------------------------------------------------ reglas del clasificador
-def test_reglas_primero_aprendidas_nuevas_y_luego_base(espiar):
-    def todas(goal):
+# ------------------------------------------------------------------ alerts
+def test_alerts_put_errors_before_warnings(spy):
+    spy(many=[{"N": "warn", "C": "low_savings", "M": "a"}, {"N": "error", "C": "negative_account(x)", "M": "b"}])
+    assert [a["level"] for a in pb.alerts(2026, 3)] == ["error", "warn"]
+
+
+def test_alerts_filter_by_type(spy):
+    spy(many=[{"N": "warn", "C": "low_savings", "M": "a"}, {"N": "error", "C": "negative_account(x)", "M": "b"}])
+    r = pb.alerts(2026, 3, types=["low_savings"])
+    assert [a["code"] for a in r] == ["low_savings"]
+
+
+# ------------------------------------------------------------------ classifier rules
+def test_rules_learned_first_newest_first_then_base(spy):
+    def many(goal):
         if goal.startswith("learned_rule"):
             return [{"W": "viejo", "C": "deseo", "Y": 2026, "M": 1, "D": 2},
                     {"W": "nuevo", "C": "necesidad", "Y": 2026, "M": 12, "D": 5}]
         return [{"W": "renta", "C": "necesidad"}, {"W": "renta", "C": "necesidad"}]
-    espiar(todas=todas)
-    r = pb.reglas_clasificador()
-    assert [x["palabra"] for x in r] == ["nuevo", "viejo", "renta"]
-    assert r[0]["fecha"] == "05/12/2026" and r[0]["origen"] == "aprendida"
-    assert r[2]["origen"] == "base" and r[2]["fecha"] == ""
+    spy(many=many)
+    r = pb.classifier_rules()
+    assert [x["word"] for x in r] == ["nuevo", "viejo", "renta"]
+    assert r[0]["date"] == "05/12/2026" and r[0]["origin"] == "learned"
+    assert r[2]["origin"] == "base" and r[2]["date"] == ""
 
 
-# ------------------------------------------------------------------ cuentas de ahorro
-def test_cuentas_detalle_pone_la_global_primero(espiar):
-    def todas(goal):
+# ------------------------------------------------------------------ savings accounts
+def test_accounts_detail_puts_the_global_first(spy):
+    def many(goal):
         return [{"C": "deseo", "S": "viajes", "D": "Vacaciones", "P": 10},
                 {"C": "global", "S": "Cuenta de Ahorro global", "D": "x", "P": 90}]
-    espiar(una={"truth": True, "B": 25}, todas=todas)
-    cuentas = pb.cuentas_ahorro_detalle(2026, 3)
-    assert cuentas[0]["global"] is True and cuentas[0]["nombre"] == "Cuenta global"
-    assert cuentas[1]["nombre"] == "deseo · viajes" and cuentas[1]["saldo"] == 25
+    spy(one={"truth": True, "B": 25}, many=many)
+    accounts = pb.savings_accounts_detail(2026, 3)
+    assert accounts[0]["is_global"] is True and accounts[0]["name"] == "Cuenta global"
+    assert accounts[1]["name"] == "deseo · viajes" and accounts[1]["balance"] == 25
 
 
-def test_cuentas_ahorro_nombra_la_global(espiar):
-    espiar(una={"truth": True, "B": 5}, todas=[{"C": "global", "S": "x"}, {"C": "deseo", "S": "viajes"}])
-    assert [c["nombre"] for c in pb.cuentas_ahorro(2026, 3)] == ["Ahorro global", "Deseo · viajes"]
-    assert pb.ahorro_acumulado(2026, 3) == 10
+def test_savings_account_names_the_global_one(spy):
+    spy(one={"truth": True, "B": 5}, many=[{"C": "global", "S": "x"}, {"C": "deseo", "S": "viajes"}])
+    assert [c["name"] for c in pb.savings_account(2026, 3)] == ["Ahorro global", "Deseo · viajes"]
+    assert pb.accumulated_savings(2026, 3) == 10
 
 
-def test_historial_saldos_cruza_el_anio(monkeypatch):
-    monkeypatch.setattr(pb, "cuentas_ahorro_detalle", lambda a, m: [{"nombre": "Cuenta global", "saldo": m}])
-    filas = pb.historial_saldos(2026, 2, cuantos=3)
-    assert [f["mes"] for f in filas] == ["12/2025", "01/2026", "02/2026"]
-    assert [f["saldo"] for f in filas] == [12, 1, 2]
+def test_balance_history_crosses_the_year(monkeypatch):
+    monkeypatch.setattr(pb, "savings_accounts_detail", lambda y, m: [{"name": "Cuenta global", "balance": m}])
+    rows = pb.balance_history(2026, 2, how_many=3)
+    assert [r["month"] for r in rows] == ["12/2025", "01/2026", "02/2026"]
+    assert [r["balance"] for r in rows] == [12, 1, 2]
 
 
-def test_movimientos_mas_nuevos_primero(espiar):
-    def todas(goal):
+def test_movements_newest_first(spy):
+    def many(goal):
         if goal.startswith("transfer_money"):
             return [{"Y": 2026, "M": 3, "D": 2, "CO": "necesidad", "SO": "hospital", "CD": "deseo", "SD": "viajes", "A": 10}]
         if goal.startswith("savings_adjustments"):
             return [{"Y": 2026, "M": 3, "D": 5, "A": 100}]
         return [{"Y": 2026, "M": 3, "D": 1, "C": "global", "S": "g", "P": 70},
                 {"Y": 2026, "M": 3, "D": 1, "C": "deseo", "S": "viajes", "P": 10}]
-    espiar(todas=todas)
-    mov = pb.movimientos_ahorro()
-    assert [m["tipo"] for m in mov] == ["Ajuste", "Transferencia", "Porcentajes"]
-    assert mov[1]["detalle"] == "necesidad · hospital → deseo · viajes"
-    assert mov[2]["monto"] is None and "Cuenta global 70%" in mov[2]["detalle"]
+    spy(many=many)
+    movements = pb.savings_movements()
+    assert [m["type"] for m in movements] == ["adjustment", "transfer", "percentages"]
+    assert movements[1]["detail"] == "necesidad · hospital → deseo · viajes"
+    assert movements[2]["amount"] is None and "Cuenta global 70%" in movements[2]["detail"]
 
 
-def test_estado_datos_dice_si_el_archivo_existe(espiar, monkeypatch, tmp_path):
+def test_data_status_says_if_the_file_exists(spy, monkeypatch, tmp_path):
     (tmp_path / "data").mkdir()
     (tmp_path / "data" / "user.pl").write_text("x")
-    monkeypatch.setattr(pb, "RAIZ", tmp_path)
-    espiar(todas=[{}, {}])
-    estado = pb.estado_datos()
-    assert len(estado) == len(pb.ARCHIVOS_DATOS)
-    por_archivo = {e["archivo"]: e for e in estado}
-    assert por_archivo["user.pl"]["guardado"] is True
-    assert por_archivo["expenses.pl"]["guardado"] is False
-    assert por_archivo["expenses.pl"]["filas"] == 2
+    monkeypatch.setattr(pb, "ROOT", tmp_path)
+    spy(many=[{}, {}])
+    status = pb.data_status()
+    assert len(status) == len(pb.DATA_FILES)
+    by_file = {s["file"]: s for s in status}
+    assert by_file["user.pl"]["saved"] is True
+    assert by_file["expenses.pl"]["saved"] is False
+    assert by_file["expenses.pl"]["rows"] == 2
 
 
-def test_el_ajuste_conserva_el_tipo_del_monto(espiar):
-    """Registrar y borrar deben escribir el monto igual (50 no es 50.0 en Prolog), o el borrado no encuentra el ajuste."""
-    e = espiar(una=OK)
-    pb.ajustar_ahorro(2026, 12, 5, 50.5)
-    pb.eliminar_ajuste_ahorro(2026, 12, 5, 50.5)
-    pb.ajustar_ahorro(2026, 12, 5, 50)
-    pb.eliminar_ajuste_ahorro(2026, 12, 5, 50)
-    assert e.goals == ["register_change_saving(2026, 12, 5, 50.5)", "delete_change(2026, 12, 5, 50.5)",
+def test_the_adjustment_keeps_the_type_of_the_amount(spy):
+    """Registering and deleting must write the amount the same way (50 is not 50.0 in Prolog), or the delete does not find the adjustment."""
+    s = spy(one=OK)
+    pb.adjust_savings(2026, 12, 5, 50.5)
+    pb.delete_savings_adjustment(2026, 12, 5, 50.5)
+    pb.adjust_savings(2026, 12, 5, 50)
+    pb.delete_savings_adjustment(2026, 12, 5, 50)
+    assert s.goals == ["register_change_saving(2026, 12, 5, 50.5)", "delete_change(2026, 12, 5, 50.5)",
                        "register_change_saving(2026, 12, 5, 50)", "delete_change(2026, 12, 5, 50)"]
 
 
-# ------------------------------------------------------------------ guardar y recargar
-def test_guardar_y_recargar(espiar):
-    e = espiar(una=OK)
-    assert pb.guardar_todo() is True and pb.recargar_todo() is True
-    assert e.goals == ["save_all_data", "load_all_data"]
+# ------------------------------------------------------------------ save and reload
+def test_save_and_reload(spy):
+    s = spy(one=OK)
+    assert pb.save_everything() is True and pb.reload_everything() is True
+    assert s.goals == ["save_all_data", "load_all_data"]
 
 
-# ------------------------------------------------------------------ plan de ahorro
-def test_duracion_en_meses(espiar):
-    e = espiar(una={"truth": True, "Total": 15})
-    assert pb.duracion_en_meses(1, 3) == 15
-    assert e.goals == ["plan_duration_months(1, 3, Total)"]
+# ------------------------------------------------------------------ savings plan
+def test_duration_in_months(spy):
+    s = spy(one={"truth": True, "Total": 15})
+    assert pb.duration_in_months(1, 3) == 15
+    assert s.goals == ["plan_duration_months(1, 3, Total)"]
 
 
-def test_duracion_en_meses_none_si_esta_vacia(espiar):
-    espiar(una=None)
-    assert pb.duracion_en_meses(0, 0) is None
+def test_duration_in_months_is_none_if_empty(spy):
+    spy(one=None)
+    assert pb.duration_in_months(0, 0) is None
 
 
-def test_plan_valido_arma_el_goal(espiar):
-    e = espiar(una=OK)
-    assert pb.plan_valido(1000, 3, [("deseo", 50)]) is True
-    assert e.goals == ["valid_savings_plan(1000.0, 3, ['deseo'-50.0])"]
+def test_is_valid_plan_builds_the_goal(spy):
+    s = spy(one=OK)
+    assert pb.is_valid_plan(1000, 3, [("deseo", 50)]) is True
+    assert s.goals == ["valid_savings_plan(1000.0, 3, ['deseo'-50.0])"]
 
 
-def test_plan_valido_false_si_prolog_rechaza(espiar):
-    espiar(una=None)
-    assert pb.plan_valido(0, 3, [("deseo", 50)]) is False
+def test_is_valid_plan_false_if_prolog_rejects(spy):
+    spy(one=None)
+    assert pb.is_valid_plan(0, 3, [("deseo", 50)]) is False
 
 
-def test_plan_ahorro_junta_resumen_y_recortes(espiar):
-    def una(goal):
+def test_savings_plan_gathers_summary_and_cuts(spy):
+    def one(goal):
         if goal.startswith("savings_plan_window_size"):
             return {"truth": True, "Size": 3}
         return {"truth": True, "Needed": 333.3, "Average": 250, "Gap": 83.3, "Remaining": 0, "Status": "with_cuts", "Extra": 0}
-    e = espiar(una=una, todas=[{"Cat": "deseo", "Spent": 250, "Cut": 83.3, "Available": 125}])
-    plan = pb.plan_ahorro(2026, 12, 1000, 3, [("deseo", 50)])
-    assert plan["estado"] == "with_cuts" and plan["meses_base"] == 3
-    assert plan["recortes"] == [{"categoria": "deseo", "gasto": 250, "recorte": 83.3, "maximo": 125, "nuevo": 250 - 83.3}]
-    assert e.goals[0].startswith("savings_plan(2026, 12, 1000.0, 3, ['deseo'-50.0], Needed")
+    s = spy(one=one, many=[{"Cat": "deseo", "Spent": 250, "Cut": 83.3, "Available": 125}])
+    plan = pb.savings_plan(2026, 12, 1000, 3, [("deseo", 50)])
+    assert plan["status"] == "with_cuts" and plan["base_months"] == 3
+    assert plan["cuts"] == [{"category": "deseo", "spent": 250, "cut": 83.3, "maximum": 125, "new": 250 - 83.3}]
+    assert s.goals[0].startswith("savings_plan(2026, 12, 1000.0, 3, ['deseo'-50.0], Needed")
 
 
-def test_plan_ahorro_none_si_prolog_falla(espiar):
-    espiar(una=None)
-    assert pb.plan_ahorro(2026, 12, 1000, 3, [("deseo", 50)]) is None
+def test_savings_plan_is_none_if_prolog_fails(spy):
+    spy(one=None)
+    assert pb.savings_plan(2026, 12, 1000, 3, [("deseo", 50)]) is None
 
 
 # ====================================================================================================
-# PARTE 2: CON PROLOG REAL (cada test pide el fixture `datos`)
+# PART 2: WITH REAL PROLOG (each test asks for the `data` fixture)
 # ====================================================================================================
 
 
-# ------------------------------------------------------------------ totales del mes
-def test_total_de_ingresos_de_marzo(datos):
-    assert datos.total_ingresos(2026, 3) == 1700
+# ------------------------------------------------------------------ totals of the month
+def test_march_total_incomes(data):
+    assert data.total_incomes(2026, 3) == 1700
 
 
-def test_total_de_gastos_de_marzo(datos):
-    assert datos.total_gastos(2026, 3) == 1800
+def test_march_total_expenses(data):
+    assert data.total_expenses(2026, 3) == 1800
 
 
-def test_mes_sin_datos_da_cero(datos):
-    assert datos.total_ingresos(2030, 1) == 0
-    assert datos.total_gastos(2030, 1) == 0
+def test_month_without_data_gives_zero(data):
+    assert data.total_incomes(2030, 1) == 0
+    assert data.total_expenses(2030, 1) == 0
 
 
-def test_gasto_por_categoria_con_prolog(datos):
-    assert datos.gasto_por_categoria("necesidad", 2026, 3) == 1300
-    assert datos.gasto_por_categoria("deseo", 2026, 3) == 500
+def test_expense_by_category_with_prolog(data):
+    assert data.expense_by_category("necesidad", 2026, 3) == 1300
+    assert data.expense_by_category("deseo", 2026, 3) == 500
 
 
-def test_informe_del_mes(datos):
-    informe = datos.informe_mes(2026, 3)
-    assert informe["ingresos"] == 1700 and informe["gastos"] == 1800
-    assert informe["por_categoria"]["deseo"] == 500
+def test_monthly_report_with_prolog(data):
+    report = data.monthly_report(2026, 3)
+    assert report["incomes"] == 1700 and report["expenses"] == 1800
+    assert report["by_category"]["deseo"] == 500
 
 
-# ------------------------------------------------------------------ listas
-def test_gastos_del_mes_mas_reciente_primero_con_prolog(datos):
-    gastos = datos.gastos_del_mes(2026, 3)
-    assert [g["dia"] for g in gastos] == [4, 3, 2, 1]
-    assert gastos[0]["descripcion"] == "Doctor"
+# ------------------------------------------------------------------ lists
+def test_monthly_expenses_newest_first_with_prolog(data):
+    expenses = data.monthly_expenses(2026, 3)
+    assert [e["day"] for e in expenses] == [4, 3, 2, 1]
+    assert expenses[0]["description"] == "Doctor"
 
 
-def test_ingresos_del_mes(datos):
-    assert [i["descripcion"] for i in datos.ingresos_del_mes(2026, 3)] == ["Regalo", "Venta", "Salario"]
+def test_monthly_incomes_with_prolog(data):
+    assert [i["description"] for i in data.monthly_incomes(2026, 3)] == ["Regalo", "Venta", "Salario"]
 
 
-def test_contadores_con_prolog(datos):
-    assert datos.numero_gastos(2026, 3) == 4
-    assert datos.numero_ingresos(2026, 3) == 3
-    assert datos.gastos_pendientes(2026, 3) == 0
+def test_counters_with_prolog(data):
+    assert data.number_of_expenses(2026, 3) == 4
+    assert data.number_of_incomes(2026, 3) == 3
+    assert data.pending_expenses(2026, 3) == 0
 
 
-def test_ultimos_gastos_cruzan_meses(datos):
-    ultimos = datos.ultimos_gastos(5)
-    assert len(ultimos) == 5
-    assert (ultimos[0]["mes"], ultimos[0]["dia"]) == (3, 4)
-    assert (ultimos[-1]["mes"], ultimos[-1]["dia"]) == (2, 28)
+def test_recent_expenses_cross_months(data):
+    recent = data.recent_expenses(5)
+    assert len(recent) == 5
+    assert (recent[0]["month"], recent[0]["day"]) == (3, 4)
+    assert (recent[-1]["month"], recent[-1]["day"]) == (2, 28)
 
 
-def test_categorias_que_acepta_un_gasto(datos):
-    categorias = datos.categorias_gasto()
-    assert "necesidad" in categorias and "deseo" in categorias
-    assert "ahorro" not in categorias
+def test_expenses_by_day_with_prolog(data):
+    assert data.expenses_by_day(2026, 3) == {1: 1000, 2: 200, 3: 500, 4: 100}
 
 
-def test_todas_las_categorias_incluyen_ahorro(datos):
-    assert "ahorro" in datos.todas_las_categorias()
+def test_monthly_summary_with_prolog(data):
+    rows = data.monthly_summary(2026, 3, how_many=2)
+    assert [(r["month"], r["expenses"]) for r in rows] == [(2, 1000), (3, 1800)]
 
 
-def test_metas_suman_cien(datos):
-    metas = datos.metas_categorias()
-    assert metas["necesidad"] == 50 and metas["deseo"] == 30 and metas["ahorro"] == 20
+def test_categories_an_expense_accepts(data):
+    categories = data.expense_categories()
+    assert "necesidad" in categories and "deseo" in categories
+    assert "ahorro" not in categories
 
 
-# ------------------------------------------------------------------ registrar y eliminar gastos
-def test_registrar_gasto_valido(datos):
-    assert datos.registrar_gasto(2026, 3, 10, "Cine", 40, "deseo", "ocio") is True
-    assert datos.numero_gastos(2026, 3) == 5
-    assert datos.total_gastos(2026, 3) == 1840
+def test_all_categories_include_ahorro(data):
+    assert "ahorro" in data.all_categories()
 
 
-@pytest.mark.parametrize("anio, mes, dia, desc, monto, cat", [
-    (2026, 2, 30, "Cine", 40, "deseo"),           # 30 de febrero
-    (2026, 13, 1, "Cine", 40, "deseo"),           # mes 13
-    (2026, 3, 10, "", 40, "deseo"),               # sin descripcion
-    (2026, 3, 10, "Cine", -5, "deseo"),           # monto negativo
-    (2026, 3, 10, "Cine", 40, "no_existe"),       # categoria inexistente
-], ids=["30_de_febrero", "mes_13", "sin_descripcion", "monto_negativo", "categoria_inexistente"])
-def test_registrar_gasto_invalido_no_cambia_nada(datos, anio, mes, dia, desc, monto, cat):
-    antes = datos.numero_gastos(2026, 3)
-    assert datos.registrar_gasto(anio, mes, dia, desc, monto, cat, "x") is False
-    assert datos.numero_gastos(2026, 3) == antes
+def test_category_goals_add_up_to_a_hundred(data):
+    goals = data.category_goals()
+    assert goals["necesidad"] == 50 and goals["deseo"] == 30 and goals["ahorro"] == 20
 
 
-def test_eliminar_gasto(datos):
-    doctor = datos.gastos_del_mes(2026, 3)[0]
-    assert datos.eliminar_gasto(doctor) is True
-    assert datos.numero_gastos(2026, 3) == 3
+# ------------------------------------------------------------------ register and delete expenses
+def test_register_a_valid_expense(data):
+    assert data.register_expense(2026, 3, 10, "Cine", 40, "deseo", "ocio") is True
+    assert data.number_of_expenses(2026, 3) == 5
+    assert data.total_expenses(2026, 3) == 1840
 
 
-def test_eliminar_gasto_que_no_existe(datos):
-    falso = {"anio": 2026, "mes": 3, "dia": 20, "descripcion": "Nada", "monto": 1, "categoria": "deseo", "general": "x"}
-    assert datos.eliminar_gasto(falso) is False
+@pytest.mark.parametrize("year, month, day, description, amount, category", [
+    (2026, 2, 30, "Cine", 40, "deseo"),           # February 30th
+    (2026, 13, 1, "Cine", 40, "deseo"),           # month 13
+    (2026, 3, 10, "", 40, "deseo"),               # no description
+    (2026, 3, 10, "Cine", -5, "deseo"),           # negative amount
+    (2026, 3, 10, "Cine", 40, "no_existe"),       # category that does not exist
+], ids=["february_30", "month_13", "no_description", "negative_amount", "unknown_category"])
+def test_an_invalid_expense_changes_nothing(data, year, month, day, description, amount, category):
+    before = data.number_of_expenses(2026, 3)
+    assert data.register_expense(year, month, day, description, amount, category, "x") is False
+    assert data.number_of_expenses(2026, 3) == before
 
 
-# ------------------------------------------------------------------ registrar y eliminar ingresos
-def test_registrar_ingreso_valido(datos):
-    assert datos.registrar_ingresos(2026, 3, 10, "Extra", 100, "ingreso_extra") is True
-    assert datos.total_ingresos(2026, 3) == 1800
+def test_delete_an_expense(data):
+    doctor = data.monthly_expenses(2026, 3)[0]
+    assert data.delete_expense(doctor) is True
+    assert data.number_of_expenses(2026, 3) == 3
 
 
-def test_registrar_ingreso_invalido(datos):
-    assert datos.registrar_ingresos(2026, 3, 10, "Extra", 100, "loteria") is False
-    assert datos.registrar_ingresos(2026, 2, 30, "Extra", 100, "salario") is False
+def test_delete_an_expense_that_does_not_exist(data):
+    fake = {"year": 2026, "month": 3, "day": 20, "description": "Nada", "amount": 1, "category": "deseo",
+            "general_description": "x"}
+    assert data.delete_expense(fake) is False
 
 
-def test_eliminar_ingreso(datos):
-    regalo = datos.ingresos_del_mes(2026, 3)[0]
-    assert datos.eliminar_ingreso(regalo) is True
-    assert datos.numero_ingresos(2026, 3) == 2
+# ------------------------------------------------------------------ register and delete incomes
+def test_register_a_valid_income(data):
+    assert data.register_incomes(2026, 3, 10, "Extra", 100, "ingreso_extra") is True
+    assert data.total_incomes(2026, 3) == 1800
 
 
-# ------------------------------------------------------------------ usuario
-def test_usuario_se_crea_y_se_actualiza(datos):
-    assert datos.obtener_usuario() is None
-    assert datos.guardar_usuario("Kam", 20, "kam@example.com") is True
-    assert datos.obtener_usuario() == ("Kam", 20, "kam@example.com")
-    assert datos.guardar_usuario("Kam", 21, "kam@example.com") is True
-    assert datos.obtener_usuario()[1] == 21
+def test_register_an_invalid_income(data):
+    assert data.register_incomes(2026, 3, 10, "Extra", 100, "loteria") is False
+    assert data.register_incomes(2026, 2, 30, "Extra", 100, "salario") is False
 
 
-# ------------------------------------------------------------------ categorias
-def test_crear_y_eliminar_categoria(datos):
-    assert datos.crear_categoria("mascotas", "Perros y gatos") is True
-    assert "mascotas" in datos.todas_las_categorias()
-    assert datos.usos_categoria("mascotas") == {"gastos": 0, "cuentas": 0}
-    assert datos.eliminar_categoria("mascotas") is True
-    assert "mascotas" not in datos.todas_las_categorias()
+def test_delete_an_income(data):
+    gift = data.monthly_incomes(2026, 3)[0]
+    assert data.delete_income(gift) is True
+    assert data.number_of_incomes(2026, 3) == 2
 
 
-def test_no_se_crea_una_categoria_repetida(datos):
-    assert datos.crear_categoria("deseo", "otra vez") is False
+# ------------------------------------------------------------------ user
+def test_user_is_created_and_updated(data):
+    assert data.get_user() is None
+    assert data.save_user("Kam", 20, "kam@example.com") is True
+    assert data.get_user() == ("Kam", 20, "kam@example.com")
+    assert data.save_user("Kam", 21, "kam@example.com") is True
+    assert data.get_user()[1] == 21
 
 
-def test_renombrar_categoria(datos):
-    assert datos.renombrar_categoria("deseo", "Ambicion", "Gustos") is True
-    nombres = [c["nombre"] for c in datos.categorias_detalle()]
-    assert "Ambicion" in nombres and "deseo" not in nombres
+# ------------------------------------------------------------------ categories
+def test_create_and_delete_a_category(data):
+    assert data.create_category("mascotas", "Perros y gatos") is True
+    assert "mascotas" in data.all_categories()
+    assert data.category_usage("mascotas") == {"expenses": 0, "accounts": 0}
+    assert data.delete_category("mascotas") is True
+    assert "mascotas" not in data.all_categories()
 
 
-def test_usos_de_una_categoria_con_datos(datos):
-    assert datos.usos_categoria("necesidad")["gastos"] == 4
+def test_a_repeated_category_is_not_created(data):
+    assert data.create_category("deseo", "otra vez") is False
 
 
-def test_categorias_detalle(datos):
-    detalle = {c["nombre"]: c for c in datos.categorias_detalle()}
-    assert detalle["necesidad"]["porcentaje"] == 50
-    assert set(detalle["deseo"]) == {"nombre", "descripcion", "porcentaje"}
+def test_rename_a_category(data):
+    assert data.rename_category("deseo", "Ambicion", "Gustos") is True
+    names = [c["name"] for c in data.category_details()]
+    assert "Ambicion" in names and "deseo" not in names
 
 
-# ------------------------------------------------------------------ clasificador y reglas
-def test_clasificar_devuelve_una_categoria_que_existe(datos):
-    assert datos.clasificar("Doctor", "hospital") in datos.todas_las_categorias()
+def test_category_usage_with_data(data):
+    assert data.category_usage("necesidad")["expenses"] == 4
 
 
-def test_aprender_y_olvidar_una_regla(datos):
+def test_category_details_with_prolog(data):
+    details = {c["name"]: c for c in data.category_details()}
+    assert details["necesidad"]["percentage"] == 50
+    assert set(details["deseo"]) == {"name", "description", "percentage"}
+
+
+# ------------------------------------------------------------------ classifier and rules
+def test_classify_returns_a_category_that_exists(data):
+    assert data.classify("Doctor", "hospital") in data.all_categories()
+
+
+def test_learn_and_forget_a_rule(data):
     try:
-        assert datos.aprender_regla("aguacate", "necesidad", 2026, 12, 5) is True
-        reglas = datos.reglas_clasificador()
-        aprendidas = [r for r in reglas if r["origen"] == "aprendida"]
-        assert [(r["palabra"], r["categoria"]) for r in aprendidas] == [("aguacate", "necesidad")]
-        assert aprendidas[0]["fecha"] == "05/12/2026"
+        assert data.learn_rule("aguacate", "necesidad", 2026, 12, 5) is True
+        learned = [r for r in data.classifier_rules() if r["origin"] == "learned"]
+        assert [(r["word"], r["category"]) for r in learned] == [("aguacate", "necesidad")]
+        assert learned[0]["date"] == "05/12/2026"
     finally:
-        datos.olvidar_regla("aguacate", "necesidad")
-    assert not [r for r in datos.reglas_clasificador() if r["origen"] == "aprendida"]
+        data.forget_rule("aguacate", "necesidad")
+    assert not [r for r in data.classifier_rules() if r["origin"] == "learned"]
 
 
-def test_no_se_aprende_una_regla_con_fecha_imposible(datos):
-    assert datos.aprender_regla("aguacate", "necesidad", 1999, 12, 3) is False
+def test_a_rule_with_an_impossible_date_is_not_learned(data):
+    assert data.learn_rule("aguacate", "necesidad", 1999, 12, 3) is False
 
 
-# ------------------------------------------------------------------ cuentas de ahorro
-def test_cuentas_detalle_la_global_va_primero(datos):
-    cuentas = datos.cuentas_ahorro_detalle(2026, 3)
-    assert cuentas[0]["global"] is True
-    assert len(cuentas) == 3
-    assert all(isinstance(c["saldo"], (int, float)) for c in cuentas)
+# ------------------------------------------------------------------ savings accounts
+def test_accounts_detail_the_global_goes_first(data):
+    accounts = data.savings_accounts_detail(2026, 3)
+    assert accounts[0]["is_global"] is True
+    assert len(accounts) == 3
+    assert all(isinstance(c["balance"], (int, float)) for c in accounts)
 
 
-def test_ahorro_acumulado_es_la_suma_de_las_cuentas(datos):
-    cuentas = datos.cuentas_ahorro(2026, 3)
-    assert datos.ahorro_acumulado(2026, 3) == sum(c["saldo"] for c in cuentas)
+def test_accumulated_savings_is_the_sum_of_the_accounts(data):
+    accounts = data.savings_account(2026, 3)
+    assert data.accumulated_savings(2026, 3) == sum(c["balance"] for c in accounts)
 
 
-def test_historial_de_saldos_tiene_una_fila_por_cuenta_y_mes(datos):
-    assert len(datos.historial_saldos(2026, 3, cuantos=4)) == 4 * 3
+def test_balance_history_has_one_row_per_account_and_month(data):
+    assert len(data.balance_history(2026, 3, how_many=4)) == 4 * 3
 
 
-def test_movimientos_del_ahorro(datos):
-    tipos = {m["tipo"] for m in datos.movimientos_ahorro()}
-    assert tipos == {"Transferencia", "Ajuste", "Porcentajes"}
+def test_savings_movements(data):
+    types = {m["type"] for m in data.savings_movements()}
+    assert types == {"transfer", "adjustment", "percentages"}
 
 
-def test_ajuste_de_ahorro_se_registra_y_se_borra(datos):
-    antes = len(datos.movimientos_ahorro())
-    assert datos.ajustar_ahorro(2026, 3, 20, 50) is True
-    assert len(datos.movimientos_ahorro()) == antes + 1
-    assert datos.eliminar_ajuste_ahorro(2026, 3, 20, 50) is True
-    assert len(datos.movimientos_ahorro()) == antes
+def test_a_savings_adjustment_is_registered_and_deleted(data):
+    before = len(data.savings_movements())
+    assert data.adjust_savings(2026, 3, 20, 50) is True
+    assert len(data.savings_movements()) == before + 1
+    assert data.delete_savings_adjustment(2026, 3, 20, 50) is True
+    assert len(data.savings_movements()) == before
 
 
-def test_crear_y_eliminar_cuenta_de_ahorro(datos):
-    assert datos.crear_cuenta_ahorro(2026, 3, 20, "deseo", "regalos", "Para cumples", 5) is True
-    assert any(c["sub"] == "regalos" for c in datos.cuentas_ahorro_detalle(2026, 3))
-    assert datos.eliminar_cuenta_ahorro(2026, 3, 21, "deseo", "regalos") is True
+def test_create_and_delete_a_savings_account(data):
+    assert data.create_savings_account(2026, 3, 20, "deseo", "regalos", "Para cumples", 5) is True
+    assert any(c["subname"] == "regalos" for c in data.savings_accounts_detail(2026, 3))
+    assert data.delete_savings_account(2026, 3, 21, "deseo", "regalos") is True
 
 
-def test_no_se_elimina_la_cuenta_global(datos):
-    assert datos.eliminar_cuenta_ahorro(2026, 3, 21, "global", "Cuenta de Ahorro global") is False
+def test_the_global_account_is_not_deleted(data):
+    assert data.delete_savings_account(2026, 3, 21, "global", "Cuenta de Ahorro global") is False
 
 
-def test_transferencia_con_cuenta_que_no_existe_se_rechaza(datos):
-    assert datos.transferir_dinero(2026, 3, 20, ("deseo", "no_existe"), ("deseo", "viajes"), 5) is False
+def test_a_transfer_with_an_account_that_does_not_exist_is_rejected(data):
+    assert data.transfer_funds(2026, 3, 20, ("deseo", "no_existe"), ("deseo", "viajes"), 5) is False
 
 
-# ------------------------------------------------------------------ alertas y datos
-def test_alertas_es_una_lista_de_avisos(datos):
-    avisos = datos.alertas(2026, 3)
-    assert isinstance(avisos, list)
-    assert all({"nivel", "codigo", "mensaje"} <= set(a) for a in avisos)
+# ------------------------------------------------------------------ alerts and data
+def test_alerts_is_a_list_of_notices(data):
+    notices = data.alerts(2026, 3)
+    assert isinstance(notices, list)
+    assert all({"level", "code", "message"} <= set(a) for a in notices)
 
 
-def test_estado_de_los_datos(datos):
-    estado = datos.estado_datos()
-    assert {e["archivo"] for e in estado} == {a[0] for a in datos.ARCHIVOS_DATOS}
-    expenses = next(e for e in estado if e["archivo"] == "expenses.pl")
-    assert expenses["filas"] == 5
+def test_data_status_with_prolog(data):
+    status = data.data_status()
+    assert {s["file"] for s in status} == {f[0] for f in data.DATA_FILES}
+    expenses = next(s for s in status if s["file"] == "expenses.pl")
+    assert expenses["rows"] == 5
 
 
-# ------------------------------------------------------------------ plan de ahorro
-def test_duracion_en_meses_con_prolog(datos):
-    assert datos.duracion_en_meses(1, 3) == 15
-    assert datos.duracion_en_meses(0, 6) == 6
-    assert datos.duracion_en_meses(0, 0) is None
+# ------------------------------------------------------------------ savings plan
+def test_duration_in_months_with_prolog(data):
+    assert data.duration_in_months(1, 3) == 15
+    assert data.duration_in_months(0, 6) == 6
+    assert data.duration_in_months(0, 0) is None
 
 
-def test_plan_valido(datos):
-    assert datos.plan_valido(1000, 3, [("deseo", 50), ("necesidad", 10)]) is True
+def test_a_valid_plan(data):
+    assert data.is_valid_plan(1000, 3, [("deseo", 50), ("necesidad", 10)]) is True
 
 
-@pytest.mark.parametrize("meta, meses, prioridades", [
+@pytest.mark.parametrize("goal, months, priorities", [
     (0, 3, [("deseo", 50)]),
     (1000, 0, [("deseo", 50)]),
     (1000, 3, []),
     (1000, 3, [("ahorro", 50)]),
     (1000, 3, [("deseo", 150)]),
     (1000, 3, [("deseo", 50), ("deseo", 20)]),
-], ids=["meta_cero", "cero_meses", "sin_prioridades", "recortar_ahorro", "porcentaje_150", "categoria_repetida"])
-def test_plan_invalido(datos, meta, meses, prioridades):
-    assert datos.plan_valido(meta, meses, prioridades) is False
+], ids=["zero_goal", "zero_months", "no_priorities", "cut_savings", "percentage_150", "repeated_category"])
+def test_an_invalid_plan(data, goal, months, priorities):
+    assert data.is_valid_plan(goal, months, priorities) is False
 
 
-def test_plan_sin_datos(datos):
-    plan = datos.plan_ahorro(2030, 12, 1000, 3, [("deseo", 50)])
-    assert plan["estado"] == "no_data"
-    assert plan["meses_base"] == 0
-    assert round(plan["necesario"], 2) == 333.33
+def test_plan_without_data(data):
+    plan = data.savings_plan(2030, 12, 1000, 3, [("deseo", 50)])
+    assert plan["status"] == "no_data"
+    assert plan["base_months"] == 0
+    assert round(plan["needed"], 2) == 333.33
 
 
-def test_plan_con_dos_meses_de_datos(datos):
-    # abril mira marzo y febrero (los dos tienen datos) y enero (no tiene)
-    plan = datos.plan_ahorro(2026, 4, 1000, 3, [("deseo", 50), ("necesidad", 10)])
-    assert plan["meses_base"] == 2
-    assert [r["categoria"] for r in plan["recortes"]] == ["deseo", "necesidad"]
-    assert set(plan) == {"necesario", "promedio", "brecha", "falta", "estado", "extra", "meses_base", "recortes"}
-
-def test_resumen_por_mes(datos):
-    resumen = datos.resumen_por_mes(2026, 3, 2)
-    assert [(r["anio"], r["mes"]) for r in resumen] == [(2026, 2), (2026, 3)]     # el mas viejo primero
-    marzo = resumen[-1]
-    assert marzo["ingresos"] == datos.total_ingresos(2026, 3)
-    assert marzo["gastos"] == datos.total_gastos(2026, 3)
-    assert marzo["ahorro"] == datos.ahorro_del_mes(2026, 3)
-
-
-def test_resumen_por_mes_cruza_el_anio(datos):
-    resumen = datos.resumen_por_mes(2026, 1, 3)
-    assert [(r["anio"], r["mes"]) for r in resumen] == [(2025, 11), (2025, 12), (2026, 1)]
-
-def gasto_por_dia(anio, mes):
-    """{dia: total gastado ese dia} (solo los dias con gastos)."""
-    por_dia = {}
-    for g in gastos_del_mes(anio, mes):
-        por_dia[g["dia"]] = por_dia.get(g["dia"], 0) + g["monto"]
-    return por_dia
+def test_plan_with_two_months_of_data(data):
+    # April looks at March and February (both have data) and January (it has none)
+    plan = data.savings_plan(2026, 4, 1000, 3, [("deseo", 50), ("necesidad", 10)])
+    assert plan["base_months"] == 2
+    assert [r["category"] for r in plan["cuts"]] == ["deseo", "necesidad"]
+    assert set(plan) == {"needed", "average", "gap", "remaining", "status", "extra", "base_months", "cuts"}
