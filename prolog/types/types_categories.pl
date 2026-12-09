@@ -1,15 +1,15 @@
 %====================================================================================================================
-% KIND OF CATEGORIES
+% CATEGORY TYPES
 %====================================================================================================================
 
-% GASTOS
+% EXPENSES
 expenses_type(Category):-
     categories(Category, _, _),
     Category \= ahorro,
     Category \== pendiente.
-% INGRESOS
+% INCOME
 income_type(salario).
 income_type(ingreso_extra).
 
-% CUENTA DE AHORRO:
+% SAVINGS ACCOUNT:
 saving_account_type(global).

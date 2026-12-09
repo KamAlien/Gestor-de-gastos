@@ -1,6 +1,6 @@
 %============================================================================================================================================================
-% SALDO DE UNA CUENTA DE AHORRO, POR TRAMOS
-% Un tramo va desde un porcentaje, empieza a regir hasta que empieza el siguiente
+% SAVINGS ACCOUNT BALANCE, BY TIME RANGES
+% A range starts at a percentage and applies until the next range begins
 %============================================================================================================================================================
 
 :- ensure_loaded('../../datos').
@@ -8,7 +8,7 @@
 :- ensure_loaded('../savings').
 
 %============================================================================================================================================================
-% UN MES COMO UN SOLO NUMERO ASI AL COMPARAR FECHAS SE CONVIERTE EN COMPARAR NUMEROS
+% REPRESENT A MONTH AS ONE NUMBER SO COMPARING DATES BECOMES COMPARING NUMBERS
 %============================================================================================================================================================
 
 month_index(Year, Month, Index):-
@@ -16,7 +16,7 @@ month_index(Year, Month, Index):-
 
 
 %============================================================================================================================================================
-% LO QUE SE AHORRO ENTRE 2 MESES: CUENTA DESDE START Y NO CUENTA END
+% SAVINGS BETWEEN TWO MONTHS: INCLUDES START, EXCLUDES END
 %============================================================================================================================================================
 
 saving_between(Start, End, Saving):-
@@ -31,7 +31,7 @@ saving_between(Start, End, Saving):-
 
 
 %============================================================================================================================================================
-% CAMBIOS DE PORCENTAJE DE UNA CUENTA HASTA UN MES, ORDENADOS POR FECHA
+% PERCENTAGE CHANGES FOR AN ACCOUNT UP TO A MONTH, SORTED BY DATE
 %============================================================================================================================================================
 
 account_changes(Category, Subcategory, Year, Month, Changes):-
@@ -45,12 +45,13 @@ account_changes(Category, Subcategory, Year, Month, Changes):-
 
 
 %============================================================================================================================================================
-% RECORRE LOS CAMBIOS. SE LLEVA EL INICIO Y EL PORCENTAJE DEL TRAMO ACTUAL Y VA ARMANDO LA LISTA DE LO QUE LE TOCO A LA CUENTA EN CADA TRAMO
+% TRAVERSE THE CHANGES. KEEP TRACK OF THE START AND THE PERCENTAGE OF THE CURRENT RANGE
+% AND BUILD THE LIST OF WHAT WAS ASSIGNED TO THE ACCOUNT IN EACH RANGE
 %============================================================================================================================================================
 
 tramos_share(Changes, Start, Percent, End, Shares):-
     ( Changes == []
-    -> % Ya no quedan cambios es el ultimo tramo desde el ultimo cambio hasta la fecha actual 
+    -> 
     saving_between(Start, End, Saving),
     Share is Saving * Percent / 100,
     Shares = [Share]
@@ -63,7 +64,7 @@ tramos_share(Changes, Start, Percent, End, Shares):-
 
 
 %============================================================================================================================================================
-% SALDO DE LA CUENTA DE UN MES: FALLA SI LA CUENTA NO EXISTE
+% ACCOUNT BALANCE FOR A MONTH: FAILS IF THE ACCOUNT DOES NOT EXIST
 %===============================================================================================================================================================
 
 savings_account_balance(Category, Subcategory, Year, Month, Balance):-
@@ -92,7 +93,7 @@ net_transfers(Category, Subcategory, Last, Net):-
 
 
 %============================================================================================================================================================
-% CALCULA EL PORCENTAJE TOTAL Y LO QUE SOBRE SE QUEDA EN LA CUENTA GLOBAL
+% CALCULATE THE TOTAL PERCENTAGE; ANY REMAINDER STAYS IN THE GLOBAL ACCOUNT
 %============================================================================================================================================================
 
 sum_percent(Total_Percent):-

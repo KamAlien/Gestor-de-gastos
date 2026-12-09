@@ -3,17 +3,18 @@ from config.screen.palette import SCREEN_COLORS
 
 
 def apply_screen_style() -> None:
+  """Inject the global CSS of the app (sidebar, fields, buttons)."""
   c = SCREEN_COLORS
   st.markdown(
       f"""
         <style>
-        /* Cabecera superior en el mismo tono grisáceo claro */
+        /* Top header in the same light gray tone */
         header[data-testid="stHeader"] {{
             background-color: {c["bg_main"]} !important;
             color: {c["text_main"]} !important;
         }}
 
-        /* Fondo general y contenedores principales en grisáceo claro */
+        /* General background and main containers in light gray */
         .stApp,
         [data-testid="stAppViewContainer"],
         [data-testid="stMain"],
@@ -22,7 +23,7 @@ def apply_screen_style() -> None:
             color: {c["text_main"]} !important;
         }}
 
-        /* Panel lateral azul oscuro */
+        /* Dark blue sidebar */
         section[data-testid="stSidebar"] {{
             background-color: {c["sidebar_bg"]} !important;
             color: {c["sidebar_text"]} !important;
@@ -54,7 +55,7 @@ def apply_screen_style() -> None:
           font-size: 1.1rem !important;
         }}
 
-        /* Aumentar el tamaño de la letra en el menú lateral de navegación */
+        /* Bigger font in the sidebar navigation menu */
         [data-testid="stSidebarNav"] a,
         [data-testid="stSidebarNav"] span,
         [data-testid="stSidebarNav"] p {{
@@ -66,7 +67,7 @@ def apply_screen_style() -> None:
         flex-direction: column;
         }}
 
-        /* Campos (texto, numero, selector) con borde visible y esquinas redondeadas */
+        /* Fields (text, number, selector) with visible border and rounded corners */
         [data-testid="stTextInputRootElement"],
         [data-testid="stNumberInputContainer"],
         [data-testid="stSelectbox"] [data-baseweb="select"] > div,
@@ -75,7 +76,7 @@ def apply_screen_style() -> None:
             border-radius: 10px !important;
             background-color: #FFFFFF !important;
         }}
-        /* al hacer clic en un campo, el borde toma el color de acento */
+        /* when a field is clicked, the border takes the accent color */
         [data-testid="stTextInputRootElement"]:focus-within,
         [data-testid="stNumberInputContainer"]:focus-within,
         [data-testid="stSelectbox"] [data-baseweb="select"] > div:focus-within,
@@ -83,7 +84,7 @@ def apply_screen_style() -> None:
             border-color: {c["accent"]} !important;
         }}
 
-        /* Botones secundarios (Limpiar, Eliminar, categorias...) con borde visible */
+        /* Secondary buttons (Limpiar, Eliminar, categories...) with visible border */
         [data-testid^="stBaseButton-secondary"] {{
             border: 1.5px solid #8FA3B5 !important;
         }}
@@ -92,8 +93,8 @@ def apply_screen_style() -> None:
             color: {c["accent"]} !important;
         }}
 
-        /* El borde de las tarjetas (st.container(border=True)) se configura en
-           .streamlit/config.toml con borderColor y baseRadius. */
+        /* The card border (st.container(border=True)) is configured in
+           .streamlit/config.toml with borderColor and baseRadius. */
         </style>
         """,
       unsafe_allow_html=True,

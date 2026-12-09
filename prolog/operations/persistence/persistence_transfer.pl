@@ -1,8 +1,5 @@
 :- encoding(utf8).
-%=========================================================================================
-% GUARDAR Y CARGAR LAS TRANSFERENCIAS ENTRE CUENTAS DE AHORRO
-% transfer_money(Year, Month, Day, From_category, From_subcategory, To_category, To_subcategory, Amount)
-%=========================================================================================
+
 :- ensure_loaded('../../datos').
 :- ensure_loaded(persistence_common).
 

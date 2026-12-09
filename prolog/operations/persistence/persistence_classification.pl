@@ -1,15 +1,8 @@
 :- encoding(utf8).
-%=========================================================================================
-% GUARDAR Y CARGAR LAS REGLAS DE CLASIFICACION AUTOMATICA
-% Las tres tablas van juntas en un solo archivo (data/classification.pl):
-%   text_rule(Hint, Category)
-%   context_exception(General_description, Hint, Category)
-%   general_description_category(General_description, Category)
-% Si el archivo no existe, se quedan las reglas por defecto de confing/auto_classification.pl
-%=========================================================================================
-:- ensure_loaded('../../confing/auto_classification').
+
+:- ensure_loaded('../../datos').
 :- ensure_loaded(persistence_common).
-:- ensure_loaded('../../learned_rules_data').
+:- ensure_loaded('../../confing/auto_classification').
 
 :- dynamic classification_file/1.
 classification_file('data/classification.pl').

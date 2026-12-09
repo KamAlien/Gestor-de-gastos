@@ -14,7 +14,7 @@
 %================================================================================================================================================
 
 %================================================================================================================================================
-% METODOS PARA CREAR, ACTUALIZAR, ELIMINAR UNA CUENTA DE AHORRO
+% METHODS TO CREATE, UPDATE, AND DELETE A SAVINGS ACCOUNT
 %================================================================================================================================================
 
 valid_create_savings_account(Category, Subcategory, Description, Percent):-
@@ -41,7 +41,7 @@ valid_delete_saving_account(Year, Month, Day, Category, Subcategory):-
     abs(Balance) < 0.005.
 
 %================================================================================================================================================
-% REGLA PARA TRANSFERIR DINERO
+% RULE TO TRANSFER MONEY
 %================================================================================================================================================
 valid_transfer(Year, Month, Day, Category_Origin, Subcategory_Origin, Category_Destiny, Subcategory_Destiny, Amount):-
     number(Amount),

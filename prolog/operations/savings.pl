@@ -1,24 +1,24 @@
 %=======================================================================================================================================================
-% OPERACIONES DE AHORROS
+% SAVINGS OPERATIONS
 %=======================================================================================================================================================
-:- ensure_loaded('../datos').
 :- ensure_loaded(income).
 :- ensure_loaded(expenses).
+:- ensure_loaded('../datos').
 :- ensure_loaded('auxiliary methods/compare_with_lastmonth').
 
 %======================================================================================================================================================
-% TOTAL AHORRADO
+% TOTAL SAVED
 %======================================================================================================================================================
 
 total_month_saving(Year, Month, Total):-
-    total_gastos(Year, Month, Expenses),
-    total_ingresos(Year, Month, Incomes),
+    total_expenses(Year, Month, Expenses),
+    total_incomes(Year, Month, Incomes),
     findall(S, savings_adjustments(Year, Month, _, S), List_changes),
     sum_list(List_changes, Change),
     Total is Incomes - Expenses + Change.
 
 %======================================================================================================================================================
-% DINERO AHORRADO CON RESPECTO AL MES ANTERIOR
+% SAVINGS COMPARED TO THE PREVIOUS MONTH
 %======================================================================================================================================================
 
 operation_savings(Year, Last_year, Month,Last_month, Rest):-
@@ -45,11 +45,11 @@ compare_savings(Year, Month, Rest, Message):-
 
 
 %=======================================================================================================================================================
-% PORCENTAJE DE AHORRO
+% SAVINGS PERCENTAGE
 %=======================================================================================================================================================
 
-porcentaje_ahorro(Year, Month, Porcentaje):-
-    total_ingresos(Year, Month, Total),
+savings_percentage(Year, Month, Porcentaje):-
+    total_incomes(Year, Month, Total),
     (Total =:= 0
     -> Porcentaje is 0.0
     ;

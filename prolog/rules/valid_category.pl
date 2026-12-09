@@ -54,11 +54,3 @@ valid_list_changes([Category-New_Percent | Rest], [Difference | Rest_Differences
     New_Percent >= 0,
     Difference is New_Percent - Old_Percent,
     valid_list_changes(Rest, Rest_Differences).
-
-
-% Para validar la cantidad maxima de las cosas lo que se me ocurre es hacer un diccionario en donde sea Description : Cantidad
-% El usuario agrega esto al diccionario cada vez que el ponga una categoria se busca en el diccionario si esta se le resta uno al valor
-% Si no esta no pasa nada, si el elimina una ocurrencia de este en el mes se le suma uno a la instancia.
-
-% Para la descripcion automatica podemos hacer una especie de KMP  o no se la verdad no se me ocurre dado un texto cualquiera deducir 
-% que quizo decir el usuario 

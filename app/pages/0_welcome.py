@@ -1,3 +1,4 @@
+"""Welcome page: what the project is and where to start."""
 from pathlib import Path
 from config.screen.palette import CATEGORY_COLORS, SCREEN_COLORS
 from config.screen.styles import apply_screen_style
@@ -6,14 +7,14 @@ import streamlit as st
 apply_screen_style()
 
 ASSETS_DIR = Path(__file__).resolve().parent.parent / "assets"
-IMG_GASTOS = ASSETS_DIR / "gasto.jpg"
-IMG_INGRESOS = ASSETS_DIR / "ingresos.jpg"
-IMG_BANCO = ASSETS_DIR / "cuentas_de_ahorro.jpg"
+IMG_EXPENSES = ASSETS_DIR / "gasto.jpg"
+IMG_INCOMES = ASSETS_DIR / "ingresos.jpg"
+IMG_BANK = ASSETS_DIR / "cuentas_de_ahorro.jpg"
 
 st.markdown(
     f"""
     <style>
-    /* Patrón de fórmulas matemáticas en CSS con opacidad perfecta */
+    /* Math formula pattern in CSS with a soft opacity */
     .block-card {{
         position: relative;
         background-color: #F8FAFC;
@@ -23,7 +24,7 @@ st.markdown(
         border-left: 5px solid #3B82F6;
         border-radius: 14px;
         padding: 2.2rem 2.4rem;
-        margin-bottom: 3.5rem; /* Separación amplia e idéntica en TODOS los cuadros */
+        margin-bottom: 3.5rem; /* Same wide spacing in ALL the boxes */
         box-shadow: 0 3px 10px rgba(0, 0, 0, 0.03);
     }}
     .welcome-hero {{
@@ -110,7 +111,7 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-# --- BIENVENIDA ---
+# --- WELCOME ---
 st.markdown(
     f"""
     <div class="welcome-hero">
@@ -127,7 +128,7 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-# --- QUÉ ES Y QUÉ OBJETIVO TIENE ---
+# --- WHAT IT IS AND ITS GOAL ---
 st.markdown(
     """
     <div class="block-card">
@@ -148,9 +149,9 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-# --- 1. DINERO QUE ENTRA (INGRESOS) - Texto izquierda, Don Cangrejo derecha ---
-col_in_txt, col_in_img = st.columns([1.85, 0.7], vertical_alignment="center")
-with col_in_txt:
+# --- 1. MONEY IN (INCOMES) - text on the left, image on the right ---
+col_in_text, col_in_img = st.columns([1.85, 0.7], vertical_alignment="center")
+with col_in_text:
   st.markdown(
       """
         <div class="block-card">
@@ -167,19 +168,19 @@ with col_in_txt:
       unsafe_allow_html=True,
   )
 with col_in_img:
-  if IMG_INGRESOS.exists():
+  if IMG_INCOMES.exists():
     st.markdown('<div class="img-frame">', unsafe_allow_html=True)
-    st.image(str(IMG_INGRESOS), width='stretch')
+    st.image(str(IMG_INCOMES), width='stretch')
     st.markdown("</div>", unsafe_allow_html=True)
 
-# --- 2. DINERO QUE SALE (GASTOS) - Dinero volando izquierda, Texto derecha ---
-col_out_img, col_out_txt = st.columns([0.7, 1.85], vertical_alignment="center")
+# --- 2. MONEY OUT (EXPENSES) - image on the left, text on the right ---
+col_out_img, col_out_text = st.columns([0.7, 1.85], vertical_alignment="center")
 with col_out_img:
-  if IMG_GASTOS.exists():
+  if IMG_EXPENSES.exists():
     st.markdown('<div class="img-frame">', unsafe_allow_html=True)
-    st.image(str(IMG_GASTOS), width='stretch')
+    st.image(str(IMG_EXPENSES), width='stretch')
     st.markdown("</div>", unsafe_allow_html=True)
-with col_out_txt:
+with col_out_text:
   st.markdown(
       f"""
         <div class="block-card">
@@ -208,9 +209,9 @@ with col_out_txt:
       unsafe_allow_html=True,
   )
 
-# --- 3. CUENTAS DE AHORRO Y CUENTA GLOBAL - Texto izquierda, Banco derecha ---
-col_bk_txt, col_bk_img = st.columns([1.85, 0.7], vertical_alignment="center")
-with col_bk_txt:
+# --- 3. SAVINGS ACCOUNTS AND GLOBAL ACCOUNT - text on the left, image on the right ---
+col_bk_text, col_bk_img = st.columns([1.85, 0.7], vertical_alignment="center")
+with col_bk_text:
   st.markdown(
       """
         <div class="block-card">
@@ -238,12 +239,12 @@ with col_bk_txt:
       unsafe_allow_html=True,
   )
 with col_bk_img:
-  if IMG_BANCO.exists():
+  if IMG_BANK.exists():
     st.markdown('<div class="img-frame">', unsafe_allow_html=True)
-    st.image(str(IMG_BANCO), width='stretch')
+    st.image(str(IMG_BANK), width='stretch')
     st.markdown("</div>", unsafe_allow_html=True)
 
-# --- 4. COMPARACIONES, INFORMES Y PLAN DE AHORRO ---
+# --- 4. COMPARISONS, REPORTS AND SAVINGS PLAN ---
 st.markdown(
     """
     <div class="block-card">
@@ -266,21 +267,21 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-# --- BOTONES DE INICIO ---
+# --- START BUTTONS ---
 st.markdown("### ¿Por dónde te gustaría empezar?")
 c1, c2, c3, c4, c5 = st.columns(5)
 with c1:
-  if st.button("📝 Ir a Registro", width='stretch'):
-    st.switch_page("pages/1_registro.py")
+  if st.button("📝 Ir a Gastos", width='stretch'):
+    st.switch_page("pages/1_expenses.py")
 with c2:
-  if st.button("📊 Ver Historial", width='stretch'):
-    st.switch_page("pages/2_historial.py")
+  if st.button("📊 Ir a Ingresos", width='stretch'):
+    st.switch_page("pages/2_incomes.py")
 with c3:
-  if st.button("🧑🏻‍💻 Ver Informe", width='stretch'):
-    st.switch_page("pages/3_informe.py")
+  if st.button("🧑🏻‍💻 Ver Historial", width='stretch'):
+    st.switch_page("pages/3_history.py")
 with c4:
-  if st.button("⚙️ Ir a Reglas", width='stretch'):
-    st.switch_page("pages/4_Reglas.py")
+  if st.button("⚙️ Ver Informe", width='stretch'):
+    st.switch_page("pages/4_report.py")
 with c5:
   if st.button("🏦 Abrir Plan de ahorro", width='stretch'):
-    st.switch_page("pages/5_plan_de_ahorro.py")
+    st.switch_page("pages/5_savings_plan.py")

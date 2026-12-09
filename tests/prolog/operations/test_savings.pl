@@ -31,10 +31,10 @@ test(compare_sin_cambio, [setup(sv_fixture), nondet, true(R =:= 0)]) :-
 test(compare_savings_delega, [setup(sv_fixture), nondet, true(R =:= 200 - 350)]) :-
     compare_savings(2026, 4, R, M), ground(M).
 
-% ---- porcentaje_ahorro/3 ----
-test(porcentaje_normal, [setup(sv_fixture), true(abs(P - 350/1500*100) < 1.0e-9)]) :- porcentaje_ahorro(2026, 3, P).
-test(porcentaje_sin_ingresos, [setup(sv_fixture), true(P =:= 0)]) :- porcentaje_ahorro(2026, 5, P).
+% ---- savings_percentage/3 ----
+test(porcentaje_normal, [setup(sv_fixture), true(abs(P - 350/1500*100) < 1.0e-9)]) :- savings_percentage(2026, 3, P).
+test(porcentaje_sin_ingresos, [setup(sv_fixture), true(P =:= 0)]) :- savings_percentage(2026, 5, P).
 test(porcentaje_negativo_si_gasta_mas,
-     [setup((sv_fixture, sv_add_income(2026, 5, 100))), true(P =:= -50)]) :- porcentaje_ahorro(2026, 5, P).
+     [setup((sv_fixture, sv_add_income(2026, 5, 100))), true(P =:= -50)]) :- savings_percentage(2026, 5, P).
 
 :- end_tests(savings).

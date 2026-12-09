@@ -1,22 +1,22 @@
+"""Bridge between Streamlit and Prolog (Janus). The pages only talk to Prolog through this module."""
 from pathlib import Path
 import json
 import janus_swi as janus
 import re
 import unicodedata
 
-RAIZ = Path(__file__).resolve().parent.parent
-Archivo_prolog = RAIZ /"prolog" / "main.pl"
+ROOT = Path(__file__).resolve().parent.parent
+PROLOG_FILE = ROOT /"prolog" / "main.pl"
+ROOT
+_loaded = False
 
-_cargado = False
-
-PALABRAS_VACIAS = {
+STOP_WORDS = {
     "me", "mi", "mis", "tu", "tus", "su", "sus", "el", "la", "los", "las", "un", "una", "unos", "unas",
     "de", "del", "al", "en", "y", "o", "u", "con", "sin", "por", "para", "que", "se", "lo", "le", "les",
     "nos", "te", "fui", "fue", "voy", "van", "ido", "hoy", "ayer", "mas", "muy", "pero", "como", "cuando",
     "compre", "pague", "gaste", "comi", "tome", "saque", "puse", "hice", "dia", "hubo", "tuve", "tengo",
 }
-
-ARCHIVOS_DATOS = ARCHIVOS_DATOS = [
+DATA_FILES  = [
     ("categories.pl", "Categorías", ["categories(_, _, _)"]),
     ("expenses.pl", "Gastos", ["expenses(_, _, _, _, _, _, _)"]),
     ("incomes.pl", "Ingresos", ["incomes(_, _, _, _, _, _)"]),
@@ -31,342 +31,417 @@ ARCHIVOS_DATOS = ARCHIVOS_DATOS = [
     ("user.pl", "Usuario", ["user(_, _, _)"]),
 ]
 
-def iniciar():
-    """Carga Prolog y los archivos de data/ una sola vez."""
-    global _cargado
-    if _cargado:
+def start():
+    """Load Prolog and data files from data/ once."""
+    global _loaded
+    if _loaded:
         return 
-    janus.consult(str(Archivo_prolog))
-    consultar_una("load_all_data")
-    _cargado = True
-
-def guardar_todo():
-    return consultar_una("save_all_data") is not None
-
-def recargar_todo():
-    return consultar_una("load_all_data") is not None
+    janus.consult(str(PROLOG_FILE))
+    query_one("load_all_data")
+    _loaded = True
 
 
-def atomo(texto):
-    """necesidad -> 'necesidad' (atomo entre comillas simples)"""
-    return "'" + str(texto).replace("\\", "\\\\").replace("'", "\\'") + "'"
+def save_everything():
+    """Save all data loaded in Prolog to disk."""
+    return query_one("save_all_data") is not None
 
-def cadena(texto):
-    """Super mercado -> "Super mercado" (cadena de Prolog)"""
-    return json.dumps(str(texto), ensure_ascii=False)
+def reload_everything():
+    """Reload all data from the data files into Prolog."""
+    return query_one("load_all_data") is not None
 
-def consultar_una(goal):
-    """Devuelve dict con las variables si el goal tiene exito, None si falla"""
+
+def atom(text):
+    """necesidad -> 'necesidad' (atom between single quotes)"""
+    return "'" + str(text).replace("\\", "\\\\").replace("'", "\\'") + "'"
+
+def string(text):
+    """Format text as a double-quoted Prolog string."""
+    return json.dumps(str(text), ensure_ascii=False)
+
+def query_one(goal):
+    """Return a dict with the variables if the goal succeeds, None if it fails."""
     r = janus.query_once(goal)
     return r if r.get("truth") else None
 
-def consultar_todas(goal):
-    """Devuelve la lista de todas las soluciones (cada una es un dict)."""
+def get_all_results(goal):
+    """Return the list of all solutions (each one is a dict)."""
     return [dict(s) for s in janus.query(goal)]
 
-def total_ingresos(anio, mes):
-    r = consultar_una("total_ingresos(%d, %d, T)" %(anio, mes))
+
+# REPORTS
+def total_incomes(year, month):
+    """Total income of the month (0 if Prolog fails)."""
+    r = query_one("total_incomes(%d, %d, T)" %(year, month))
     return r["T"] if r else 0
 
-def total_gastos(anio, mes):
-    r = consultar_una("total_gastos(%d, %d, T)" %(anio, mes))
+def total_expenses(year, month):
+    """Total spent in the month (0 if Prolog fails)."""
+    r = query_one("total_expenses(%d, %d, T)" % (year, month))
     return r["T"] if r else 0
 
-def ahorro_del_mes(anio, mes):
-    r = consultar_una("total_month_saving(%d, %d, T)" %(anio, mes))
+def monthly_savings(year, month):
+    """Savings of the month: incomes minus expenses (0 if Prolog fails)."""
+    r = query_one("total_month_saving(%d, %d, T)" % (year, month))
     return r["T"] if r else 0
 
-def gasto_por_categoria(categoria, anio, mes):
-    r = consultar_una("total_gasto_por_categoria(%s, %d, %d, T)" % (atomo(categoria), anio, mes))
+def expense_by_category(category, year, month):
+    """Total spent in the month on one category (0 if Prolog fails)."""
+    r = query_one("expense_by_category(%s, %d, %d, T)" % (atom(category), year, month))
     return r["T"] if r else 0
 
-def informe_mes(anio, mes):
-    """Todo lo que necesita la pantalla Resumen en un solo diccionario"""
+def monthly_report(year, month):
+    """Everything the Summary screen needs in a single dictionary."""
     return {
-        "ingresos": total_ingresos(anio, mes),
-        "gastos": total_gastos(anio, mes),
-        "ahorro": ahorro_del_mes(anio, mes),
-        "por_categoria": {c: gasto_por_categoria(c, anio, mes) for c in categorias_gasto()}
+        "incomes": total_incomes(year, month),
+        "expenses": total_expenses(year, month),
+        "savings": monthly_savings(year, month),
+        "by_category": {c: expense_by_category(c, year, month) for c in expense_categories()}
             }
 
+def compare(year, month):
+    """Differences from the previous month (+ Prolog message)."""
+    result = {}
+    for key, pred in (("expenses", "compare_expenses"), ("incomes", "compare_income"), ("savings", "compare_savings")):
+        r = query_one("%s(%d, %d, R, M)" % (pred, year, month))
+        result[key] = {"difference": r["R"], "message": r["M"]} if r else None
+    return result
 
-def comparar(anio, mes):
-    """Diferencias con el mes anterior (+ mensaje de Prolog)."""
-    salida = {}
-    for clave, pred in (("gastos", "compare_expenses"), ("ingresos", "compare_income"), ("ahorro", "compare_savings")):
-        r = consultar_una("%s(%d, %d, R, M)" % (pred, anio, mes))
-        salida[clave] = {"diferencia": r["R"], "mensaje": r["M"]} if r else None
-    return salida
+def expense_categories():
+    """Categories Prolog accepts for an expense (the same ones valid_expenses checks)."""
+    return [r["C"] for r in get_all_results("expenses_type(C)")]
 
-def categorias_gasto():
-    """Categorías que Prolog acepta para un gasto (las mismas que valida valid_expenses)."""
-    return [r["C"] for r in consultar_todas("expenses_type(C)")]
+def income_type():
+    """Income types Prolog accepts (salario, ingreso_extra)."""
+    return [r["T"] for r in get_all_results("income_type(T)")]
 
-def tipo_ingreso():
-    return [r["T"] for r in consultar_todas("income_type(T)")]
-
-
-def clasificar(descripcion, descripcion_general):
-    """Categoría que sugiere el clasificador, o 'pendiente' si no está seguro."""
-    r = consultar_una("suggest_category(%s, %s, C)" % (cadena(descripcion), cadena(descripcion_general)))
+def classify(description, description_general):
+    """Category suggested by the classifier, or 'pendiente' if it is not sure."""
+    r = query_one("suggest_category(%s, %s, C)" % (string(description), string(description_general)))
     return r["C"] if r else "pendiente"
 
-def registrar_gasto(anio, mes, dia, descripcion, monto, categoria, description_general):
-    """Valida y guarda. True si Prolog lo aceptó; False si lo rechazó (no toca nada)."""
-    goal = "register_expenses(%d, %d, %d, %s, %d, %s, %s)" % ( anio, mes, dia, cadena(descripcion), monto, atomo(categoria), cadena(description_general))
-    return consultar_una(goal) is not None
+# EXPENSES AND INCOMES
+def register_expense(year, month, day, description, amount, category, description_general):
+    """Validate and save. True if Prolog accepted it; False if it rejected it (nothing changes)."""
+    goal = "register_expenses(%d, %d, %d, %s, %d, %s, %s)" % ( year, month, day, string(description), amount, atom(category), string(description_general))
+    return query_one(goal) is not None
 
-def registrar_ingresos(anio, mes, dia, descripcion, monto, tipo):
-    """True si Prolog lo acepto (paso la validacion) , False si lo rechazo"""
-    goal = "register_incomes(%d, %d, %d, %s, %d, %s)" % ( anio, mes, dia, cadena(descripcion), monto, atomo(tipo))
-    return consultar_una(goal) is not None
+def register_incomes(year, month, day, description, amount, income_type):
+    """True if Prolog accepted it (it passed validation), False if it rejected it."""
+    goal = "register_incomes(%d, %d, %d, %s, %d, %s)" % ( year, month, day, string(description), amount, atom(income_type))
+    return query_one(goal) is not None
 
-def obtener_usuario():
-    """(nombre, edad, correo) o None si todavia no hay usuario."""
-    r = consultar_una("user(N, A, E)")
-    return (r["N"], r["A"], r["E"]) if r else None
+def monthly_expenses(year, month):
+    """Return the month's expenses, newest first. Each item is a dictionary."""
+    rows = get_all_results("expenses(%d, %d, D, Desc, A, C, G)" % (year, month))
+    expenses = [{"year": year, "month": month, "day": f["D"], "description": f["Desc"],
+                 "amount": f["A"], "category": f["C"], "general_description": f["G"]} for f in rows]
+    return sorted(expenses, key= lambda e: e["day"], reverse=True)
 
-def guardar_usuario(nombre, edad, correo):
-    """Crea el usuario si no existe; si existe, lo actualiza. True si Prolog lo aceptó."""
-    op = "update_user" if obtener_usuario() else "create_user"
-    return consultar_una("%s(%s, %d, %s)" % (op, cadena(nombre), edad, cadena(correo))) is not None
+def delete_expense(e):
+    """Delete an expense (the dictionary returned by monthly_expenses). True if it existed."""
+    goal = "delete_expenses(%d, %d, %d, %s, %d, %s, %s)" % (
+        e["year"], e["month"], e["day"], string(e["description"]), e["amount"], atom(e["category"]), string(e["general_description"]))
+    return query_one(goal) is not None
 
-def metas_categorias():
-    """{categoria: porcentaje meta} desde categories/3 (necesidad: 50, deseo: 30, ahorro: 20, ...)."""
-    return {r["C"]: r["P"] for r in consultar_todas("categories(C, _, P)")}
+def monthly_incomes(year, month):
+    """List of the month's incomes (newest first). Each one is a dictionary."""
+    rows = get_all_results("incomes(%d, %d, D, Desc, A, T)" % (year, month))
+    incomes = [{"year": year, "month": month, "day": f["D"],
+                "description": f["Desc"], "amount": f["A"], "type": f["T"]} for f in rows]
+    return sorted(incomes, key=lambda i :i["day"], reverse=True)
 
-def porcentaje_categoria(categoria, anio, mes):
-    """% del ingreso que se gastó en esa categoría (0 si no hay ingresos)."""
-    r = consultar_una("porcentaje_gasto_por_categoria(%s, %d, %d, P)" % (atomo(categoria), anio, mes))
-    return r["P"] if r else 0
+def delete_income(i):
+    """Delete an income (the dictionary returned by monthly_incomes). True if it existed."""
+    goal = "delete_income(%d, %d, %d, %s, %d, %s)" % (
+        i["year"], i["month"], i["day"], string(i["description"]), i["amount"], atom(i["type"]))
+    return query_one(goal) is not None
 
-def porcentaje_gasto_total(anio, mes):
-    r = consultar_una("porcentaje_gasto_total(%d, %d, P)" % (anio, mes))
-    return r["P"] if r else 0
+def number_of_incomes(year, month):
+    """How many incomes were registered in the month."""
+    return len(get_all_results("incomes(%d, %d, _, _, _, _)" % (year, month)))
 
-def porcentaje_ahorro(anio, mes):
-    r = consultar_una("porcentaje_ahorro(%d, %d, P)" % (anio, mes))
-    return r["P"] if r else 0
+def number_of_expenses(year, month):
+    """How many expenses were registered in the month."""
+    return len(get_all_results("expenses(%d, %d, _, _, _, _, _)" % (year, month)))
 
-def gastos_del_mes(anio, mes):
-    """Lista de gastos del mes (el más reciente primero). Cada uno es un dict."""
-    filas = consultar_todas("expenses(%d, %d, D, Desc, A, C, G)" % (anio, mes))
-    gastos = [{"anio": anio, "mes": mes, "dia": f["D"], "descripcion": f["Desc"], "monto": f["A"], "categoria": f["C"], "general": f["G"]} for f in filas]
+def pending_expenses(year, month):
+    """How many expenses in the month remain unclassified."""
+    return len(get_all_results("expenses(%d, %d, _, _, _, pendiente, _)" % (year, month)))
 
-    return sorted(gastos, key= lambda g: g["dia"], reverse=True)
+def recent_expenses(n=5):
+    """The n most recent expenses from any month."""
+    rows = get_all_results("expenses(Y, M, D, Desc, A, C, G)")
+    rows.sort(key=lambda f: (f["Y"], f["M"], f["D"]), reverse=True)
+    return [{"year": f["Y"], "month": f["M"], "day": f["D"],
+             "description": f["Desc"], "amount": f["A"], "category": f["C"],
+             "general_description": f["G"]} for f in rows[:n]]
 
-def eliminar_gasto(g):
-    """Borra un gasto (el dict que devuelve gastos_del_mes). True si existía."""
-    goal = "delete_expenses(%d, %d, %d, %s, %d, %s, %s)" % (g["anio"], g["mes"], g["dia"], cadena(g["descripcion"]), g["monto"], atomo(g["categoria"]), cadena(g["general"]))
-    return consultar_una(goal) is not None
+def expenses_by_day(year, month):
+    """{day: total spent that day} for the month."""
+    by_day = {}
+    for e in monthly_expenses(year, month):
+        by_day[e["day"]] = by_day.get(e["day"], 0) + e["amount"]
+    return by_day
 
-def todas_las_categorias():
-    """Todas las categorías que existen ahora mismo (las que creó el usuario también), incluidas ahorro y pendiente."""
-    return [r["C"] for r in consultar_todas("categories(C, _, _)")]
-
-def numero_ingresos(anio, mes):
-    return len(consultar_todas("incomes(%d, %d, _, _, _, _)" % (anio, mes)))
-
-def numero_gastos(anio, mes):
-    return len(consultar_todas("expenses(%d, %d, _, _, _, _, _)" % (anio, mes)))
-
-def gastos_pendientes(anio, mes):
-    """Cuántos gastos del mes quedaron sin clasificar."""
-    return len(consultar_todas("expenses(%d, %d, _, _, _, pendiente, _)" % (anio, mes)))
-
-def ultimos_gastos(n=5):
-    """Los n gastos más recientes de cualquier mes."""
-    filas = consultar_todas("expenses(Y, M, D, Desc, A, C, G)")
-    filas.sort(key=lambda f: (f["Y"], f["M"], f["D"]), reverse=True)
-    return [{"anio": f["Y"], "mes": f["M"], "dia": f["D"], "descripcion": f["Desc"], "monto": f["A"], "categoria": f["C"], "general": f["G"]} for f in filas[:n]]
-
-def cuentas_ahorro(anio, mes):
-    """Saldo de cada cuenta de ahorro hasta ese mes: [{'nombre', 'saldo'}]."""
-    cuentas = []
-    for c in consultar_todas("savings_account(C, S, _, _)"):
-        r = consultar_una("savings_account_balance(%s, %s, %d, %d, B)" % (atomo(c["C"]), cadena(c["S"]), anio, mes))
-        nombre = "Ahorro global" if c["C"] == "global" else "%s · %s" % (str(c["C"]).capitalize(), c["S"])
-        cuentas.append({"nombre": nombre, "saldo": r["B"] if r else 0})
-    return cuentas
-
-def ahorro_acumulado(anio, mes):
-    return sum(c["saldo"] for c in cuentas_ahorro(anio, mes))
-
-def ingresos_del_mes(anio, mes):
-    """Lista de ingresos del mes (el más reciente primero). Cada uno es un dict."""
-    filas = consultar_todas("incomes(%d, %d, D, Desc, A, T)" % (anio, mes))
-    ingresos = [{"anio": anio, "mes": mes, "dia": f["D"], "descripcion": f["Desc"], "monto": f["A"], "tipo": f["T"]} for f in filas]
-    return sorted(ingresos, key=lambda i :i["dia"], reverse=True)
-
-def eliminar_ingreso(i):
-    """Borra un ingreso (el dict que devuelve ingresos_del_mes). True si existía."""
-    goal = "delete_income(%d, %d, %d, %s, %d, %s)" % (i["anio"], i["mes"], i["dia"], cadena(i["descripcion"]), i["monto"], atomo(i["tipo"]))
-    return consultar_una(goal) is not None
-
-def alertas(anio, mes, tipos = None):
-    filas = consultar_todas("alert(%d, %d, N, _C0, M), term_to_atom(_C0, C)" % (anio, mes))
-    orden = {"error": 0, "warn": 1}
-    avisos = [{"nivel": str(f["N"]), "codigo": str(f["C"]), "mensaje": f["M"]} for f in filas]
-    if tipos:
-        avisos = [a for a in avisos if a["codigo"].split("(")[0] in tipos]
-    return sorted(avisos, key=lambda a: orden.get(a["nivel"], 2))
-
-def categorias_detalle():
-    """[{'nombre', 'descripcion', 'porcentaje'}] de todas las categorías (sin repetir nombres)."""
-    vistas, salida = set(), []
-    for r in consultar_todas("categories(C, D, P)"):
-        nombre = str(r["C"])
-        if nombre in vistas:
-            continue
-        vistas.add(nombre)
-        salida.append({"nombre": nombre, "descripcion": str(r["D"]), "porcentaje": r["P"]})
-    return salida
-
-def usos_categoria(nombre):
-    gastos = len(consultar_todas("expenses(_, _, _, _, _, %s, _)" % atomo(nombre)))
-    cuentas = len(consultar_todas("savings_account(%s, _, _, _)" % atomo(nombre)))
-    return {"gastos": gastos, "cuentas": cuentas}
-
-def crear_categoria(nombre, descripcion):
-    return consultar_una("register_categories(%s, %s)" % (atomo(nombre), cadena(descripcion))) is not None
-
-def renombrar_categoria(viejo, nuevo, descripcion):
-    return consultar_una("update_categories(%s, %s, %s)" % (atomo(viejo), atomo(nuevo), cadena(descripcion))) is not None
-
-def eliminar_categoria(nombre):
-    return consultar_una("delete_categories(%s)" % atomo(nombre)) is not None
-
-def cambiar_porcentajes(cambios):
-    lista = ", ".join("%s-%g" % (atomo(c), float(p)) for c, p in cambios.items())
-    return consultar_una("change_percents_categories([%s])" % lista) is not None
-
-def _sin_tildes(texto):
-    return "".join(c for c in unicodedata.normalize("NFD", texto) if unicodedata.category(c) != "Mn")
-
-def palabras_de(texto):
-    """Palabras de una descripción que sirven como regla (minúsculas, sin repetir, mínimo 2 letras)."""
-    vistas = []
-    for p in re.findall(r"[^\W\d_]{3,}", str(texto).lower()):
-        if _sin_tildes(p) in PALABRAS_VACIAS or p in vistas:
-            continue
-        vistas.append(p)
-    return vistas
-
-def reglas_clasificador():
-    salida = []
-    aprendidas = consultar_todas("learned_rule(W, C, Y, M, D)")
-    for r in sorted(aprendidas, key=lambda r:(r["Y"], r["M"], r["D"]), reverse=True):
-        salida.append({"palabra": str(r["W"]), "categoria": str(r["C"]), "origen": "aprendida", "fecha": "%02d/%02d/%d" % (r["D"], r["M"], r["Y"])})
-    vistas = set()
-    for r in consultar_todas("classification_rule(W, C, base)"):
-        clave = (str(r["W"]), str(r["C"]))
-        if clave in vistas:
-            continue
-        vistas.add(clave)
-        salida.append({"palabra": clave[0], "categoria": clave[1], "origen":"base", "fecha":""})
-    return salida
-
-def aprender_regla(palabra, categoria, anio, mes, dia):
-    goal = "learn_rule(%s, %s, %d, %d, %d)" % (cadena(palabra), atomo(categoria), anio, mes, dia)
-    return consultar_una(goal) is not None
-
-def olvidar_regla(palabra, categoria):
-    return consultar_una("forget_rule(%s, %s)" % (cadena(palabra), atomo(categoria))) is not None
-
-def _nombre_cuenta(cat, sub):
-    return "Cuenta global" if str(cat) == "global" else "%s · %s" %(cat, sub)
-
-def cuentas_ahorro_detalle(anio, mes):
-    cuentas = []
-    for c in consultar_todas("savings_account(C, S, D, P)"):
-        r = consultar_una("savings_account_balance(%s, %s, %d, %d, B)" % (atomo(c["C"]), cadena(c["S"]), anio, mes))
-        cuentas.append({"cat": str(c["C"]), "sub": str(c["S"]), "nombre": _nombre_cuenta(c["C"], c["S"]), "descripcion": str(c["D"]), "porcentaje": c["P"], "saldo": r["B"] if r else 0,
-                        "global": str(c["C"]) == "global"})
-    return sorted(cuentas, key = lambda c : (not c["global"], c["nombre"]))
-
-def historial_saldos(anio, mes, cuantos = 6):
-    meses = []
-    a, m = anio, mes
-    for _ in range(cuantos):
-        meses.append((a, m))
-        m -=1
-        if m == 0:
-            a, m = a - 1, 12
-    filas = []
-    for a, m in reversed(meses):
-        for c in cuentas_ahorro_detalle(a, m):
-            filas.append({"mes": "%02d/%d" % (m, a), "cuenta": c["nombre"], "saldo": c["saldo"]})
-    return filas
-
-def movimientos_ahorro():
-    mov = []
-    for t in consultar_todas("transfer_money(Y, M, D, CO, SO, CD, SD, A)"):
-        mov.append({"tipo": "Transferencia", "fecha": (t["Y"], t["M"], t["D"]), "monto": t["A"],
-                    "detalle": "%s → %s" % (_nombre_cuenta(t["CO"], t["SO"]), _nombre_cuenta(t["CD"], t["SD"]))})
-    for a in consultar_todas("savings_adjustments(Y, M, D, A)"):
-        mov.append({"tipo": "Ajuste", "fecha": (a["Y"], a["M"], a["D"]), "monto": a["A"], "detalle": "Ajuste manual"})
-    por_fecha = {}
-    for p in consultar_todas("savings_account_percent(Y, M, D, C, S, P)"):
-        por_fecha.setdefault((p["Y"], p["M"], p["D"]), []).append("%s %g%%" % (_nombre_cuenta(p["C"], p["S"]), p["P"]))
-    for fecha, partes in por_fecha.items():
-        mov.append({"tipo": "Porcentajes", "fecha": fecha, "monto":None, "detalle": " · ".join(partes)})
-    return sorted(mov, key=lambda x: x["fecha"], reverse=True)
-
-def crear_cuenta_ahorro(anio, mes, dia, categoria, nombre, descripcion, porcentaje):
-    goal = "register_saving_account(%d, %d, %d, %s, %s, %s, %g)" % (anio, mes, dia, atomo(categoria), cadena(nombre), cadena(descripcion), float(porcentaje))
-    return consultar_una(goal) is not None
-
-def eliminar_cuenta_ahorro(anio, mes, dia, categoria, nombre):
-    goal = "delete_saving_account(%d, %d, %d, %s, %s)" % (anio, mes, dia, atomo(categoria), cadena(nombre))
-    return consultar_una(goal) is not None
-
-def transferir_dinero(anio, mes, dia, origen , destino, monto):
-    goal = "create_transfer(%d, %d, %d, %s, %s, %s, %s, %g)" % (anio, mes, dia, atomo(origen[0]), cadena(origen[1]), atomo(destino[0]), cadena(destino[1]), float(monto))
-    return consultar_una(goal) is not None
-
-def ajustar_ahorro(anio, mes, dia, monto):
-    return consultar_una("register_change_saving(%d, %d, %d, %s)" % (anio, mes, dia, monto)) is not None
-
-def eliminar_ajuste_ahorro(anio, mes, dia, monto):
-    return consultar_una("delete_change(%d, %d, %d, %s)" % (anio, mes, dia, monto)) is not None
-
-def estado_datos():
-    salida = []
-    for archivo, que, goals in ARCHIVOS_DATOS:
-        filas = sum(len(consultar_todas(g)) for g in goals)
-        salida.append({"archivo": archivo, "que": que, "filas": filas, "guardado": (RAIZ/"data"/archivo).exists()})
-    return salida
-
-def _prioridades_prolog(prioridades):
-    return "[" + "," .join("%s-%s" % (atomo(c), repr(float(p))) for c, p in prioridades) + "]"
-
-def duracion_en_meses(anios, meses):
-    r = consultar_una("plan_duration_months(%d, %d, Total)" % (anios, meses))
-    return r["Total"] if r else None
-
-def plan_valido(meta, meses, prioridades):
-    goal = "valid_savings_plan(%s, %d, %s)" % (repr(float(meta)), meses, _prioridades_prolog(prioridades))
-    return consultar_una(goal) is not None
-
-def plan_ahorro(anio, mes, meta, meses, prioridades):
-    args = "%d, %d, %s, %d, %s" % (anio, mes, repr(float(meta)), meses, _prioridades_prolog(prioridades))
-    r = consultar_una("savings_plan(%s, Needed, Average, Gap, Remaining, Status, Extra)" % args)
-    if r is None:
-        return None
-    base = consultar_una("savings_plan_window_size(%d, %d, Size)" % (anio, mes))
-    recortes = []
-    for f in consultar_todas("savings_plan_cut(%s, Cat, Spent, Cut, Available)" % args):
-        recortes.append({"categoria": str(f["Cat"]), "gasto": f["Spent"], "recorte": f["Cut"], "maximo": f["Available"], "nuevo": f["Spent"] - f["Cut"]})
-    return {"necesario": r["Needed"], "promedio": r["Average"], "brecha": r["Gap"], "falta": r["Remaining"], "estado": str(r["Status"]), "extra": r["Extra"], "meses_base": base["Size"] if base else 0,
-            "recortes": recortes}
-
-def resumen_por_mes(anio, mes, cuantos = 12):
-    meses = []
-    a, m = anio, mes
-    for _ in range(cuantos):
-        meses.append((a, m))
+def monthly_summary(year, month, how_many = 12):
+    """Incomes, expenses and savings of `how_many` months, ending at (year, month), oldest first."""
+    months = []
+    a, m = year, month
+    for _ in range(how_many):
+        months.append((a, m))
         m -= 1
         if m == 0:
             a, m = a - 1, 12
-    return [{"anio": a, "mes": m , "ingresos": total_ingresos(a, m), "gastos": total_gastos(a, m), "ahorro": ahorro_del_mes(a, m)}
-            for a, m in reversed(meses)]
+    return [{"year": a, "month": m , "incomes": total_incomes(a, m), "expenses": total_expenses(a, m), "savings": monthly_savings(a, m)}
+            for a, m in reversed(months)]
+
+# USER
+def get_user():
+    """(name, age, email) or None if there is no user yet."""
+    r = query_one("user(N, A, E)")
+    return (r["N"], r["A"], r["E"]) if r else None
+
+def save_user(name, age, email):
+    """Create the user if it does not exist; if it does, update it. True if Prolog accepted it."""
+    op = "update_user" if get_user() else "create_user"
+    return query_one("%s(%s, %d, %s)" % (op, string(name), age, string(email))) is not None
+
+# CATEGORIES
+def category_goals():
+    """"Return {category: target percentage} from categories/3 (necesidad: 50, deseo: 30, ahorro: 20, ...)."""
+    return {r["C"]: r["P"] for r in get_all_results("categories(C, _, P)")}
+
+def category_percentage(category, year, month):
+    """% of the income spent on that category (0 if there are no incomes)."""
+    r = query_one("spending_percentage_by_category(%s, %d, %d, P)" % (atom(category), year, month))
+    return r["P"] if r else 0
+
+def total_spending_percentage(anio, mes):
+    """% of the income spent in the month in total (0 if there are no incomes)."""
+    r = query_one("total_spending_percentage(%d, %d, P)" % (anio, mes))
+    return r["P"] if r else 0
+
+def savings_percentage(year, month):
+    """% of the income saved in the month (0 if there are no incomes)."""
+    r = query_one("savings_percentage(%d, %d, P)" % (year, month))
+    return r["P"] if r else 0
+
+def all_categories():
+    """Every category that exists right now (user-created ones too), including ahorro and pendiente."""
+    return [r["C"] for r in get_all_results("categories(C, _, _)")]
+
+def category_details():
+    """[{'name', 'description', 'percentage'}] of every category (names not repeated)."""
+    seen, output = set(), []
+    for r in get_all_results("categories(C, D, P)"):
+        name = str(r["C"])
+        if name in seen:
+            continue
+        seen.add(name)
+        output.append({"name": name, "description": str(r["D"]), "percentage": r["P"]})
+    return output
+
+def category_usage(name):
+    """How many expenses and savings accounts use the category."""
+    expenses = len(get_all_results("expenses(_, _, _, _, _, %s, _)" % atom(name)))
+    accounts = len(get_all_results("savings_account(%s, _, _, _)" % atom(name)))
+    return {"expenses": expenses, "accounts": accounts}
+
+def create_category(name, description):
+    """Create a category with 0%. True if Prolog accepted it."""
+    return query_one("register_categories(%s, %s)" % (atom(name), string(description))) is not None
+
+def rename_category(old, new, description):
+    """Rename a category (and everything that uses it). True if Prolog accepted it."""
+    return query_one("update_categories(%s, %s, %s)" % (atom(old), atom(new), string(description))) is not None
+
+def delete_category(name):
+    """Delete a category that is at 0% and not in use. True if Prolog accepted it."""
+    return query_one("delete_categories(%s)" % atom(name)) is not None
+
+def change_percentages(changes):
+    """changes: {category: new percentage}."""
+    items = ", ".join("%s-%g" % (atom(c), float(p)) for c, p in changes.items())
+    return query_one("change_percents_categories([%s])" % items) is not None
+
+# CLASSIFIER RULES
+def _strip_accents(text):
+    """Remove accents: canción -> cancion."""
+    return "".join(c for c in unicodedata.normalize("NFD", text) if unicodedata.category(c) != "Mn")
+
+def rule_words(text):
+    """Words of a description that are useful as a rule (lowercase, not repeated, at least 3 letters)."""
+    seen = []
+    for p in re.findall(r"[^\W\d_]{2,}", str(text).lower()):
+        if _strip_accents(p) in STOP_WORDS or p in seen:
+            continue
+        seen.append(p)
+    return seen
+
+def classifier_rules():
+    """Learned rules (newest first) and then the base ones. origin: 'learned' or 'base'."""
+    output = []
+    learned = get_all_results("learned_rule(W, C, Y, M, D)")
+    for r in sorted(learned, key=lambda r:(r["Y"], r["M"], r["D"]), reverse=True):
+        output.append({"word": str(r["W"]),
+                       "category": str(r["C"]),
+                       "origin": "learned",
+                       "date": "%02d/%02d/%d" % (r["D"], r["M"], r["Y"])})
+    seen = set()
+    for r in get_all_results("classification_rule(W, C, base)"):
+        key = (str(r["W"]), str(r["C"]))
+        if key in seen:
+            continue
+        seen.add(key)
+        output.append({"word": key[0], "category": key[1], "origin":"base", "date":""})
+    return output
+
+def learn_rule(word, category, year, month, day):
+    """Teach the classifier that `word` means `category`. True if Prolog accepted the rule."""
+    goal = "learn_rule(%s, %s, %d, %d, %d)" % (string(word), atom(category), year, month, day)
+    return query_one(goal) is not None
+
+def forget_rule(word, category):
+    """Forget a learned rule. True if it existed."""
+    return query_one("forget_rule(%s, %s)" % (string(word), atom(category))) is not None
+
+# SAVINGS ACCOUNTS
+def _account_name(category, subname):
+    """Name shown for an account: 'Cuenta global' or 'category · subname'."""
+    return "Cuenta global" if str(category) == "global" else "%s · %s" %(category, subname)
+
+def savings_account(year, month):
+    """Balance of each savings account up to that month: [{'name', 'balance'}]."""
+    accounts = []
+    for c in get_all_results("savings_account(C, S, _, _)"):
+        r = query_one("savings_account_balance(%s, %s, %d, %d, B)" % (atom(c["C"]), string(c["S"]), year, month))
+        name = "Ahorro global" if c["C"] == "global" else "%s · %s" % (str(c["C"]).capitalize(), c["S"])
+        accounts.append({"name": name, "balance": r["B"] if r else 0})
+    return accounts
+
+def accumulated_savings(year, month):
+    """Sum of the balances of all savings accounts up to that month."""
+    return sum(c["balance"] for c in savings_account(year, month))
+
+def savings_accounts_detail(year, month):
+    """Every account with its data and balance. The global account goes first."""
+    accounts = []
+    for c in get_all_results("savings_account(C, S, D, P)"):
+        r = query_one("savings_account_balance(%s, %s, %d, %d, B)" % (atom(c["C"]), string(c["S"]), year, month))
+        accounts.append({"category": str(c["C"]),
+                         "subname": str(c["S"]),
+                         "name": _account_name(c["C"], c["S"]),
+                         "description": str(c["D"]),
+                         "percentage": c["P"],
+                         "balance": r["B"] if r else 0,
+                         "is_global": str(c["C"]) == "global"})
+    return sorted(accounts, key = lambda c : (not c["is_global"], c["name"]))
+
+def balance_history(year, month, how_many = 6):
+    """Balance of each account at the end of each of the last `how_many` months."""
+    months = []
+    y, m = year, month
+    for _ in range(how_many):
+        months.append((y, m))
+        m -=1
+        if m == 0:
+            y, m = y - 1, 12
+    rows = []
+    for y, m in reversed(months):
+        for c in savings_accounts_detail(y, m):
+            rows.append({"month": "%02d/%d" % (m, y), "account": c["name"], "balance": c["balance"]})
+    return rows
+
+def savings_movements():
+    """Transfers, adjustments and percentage changes, newest first. type: transfer | adjustment | percentages."""
+    mov = []
+    for t in get_all_results("transfer_money(Y, M, D, CO, SO, CD, SD, A)"):
+        mov.append({"type": "transfer", "date": (t["Y"], t["M"], t["D"]), "amount": t["A"],
+                    "detail": "%s → %s" % (_account_name(t["CO"], t["SO"]), _account_name(t["CD"], t["SD"]))})
+    for a in get_all_results("savings_adjustments(Y, M, D, A)"):
+        mov.append({"type": "adjustment", "date": (a["Y"], a["M"], a["D"]), "amount": a["A"], "detail": "Ajuste manual"})
+    by_date = {}
+    for p in get_all_results("savings_account_percent(Y, M, D, C, S, P)"):
+        by_date.setdefault((p["Y"], p["M"], p["D"]), []).append("%s %g%%" % (_account_name(p["C"], p["S"]), p["P"]))
+    for date, parts in by_date.items():
+        mov.append({"type": "percentages", "date": date, "amount":None, "detail": " · ".join(parts)})
+    return sorted(mov, key=lambda x: x["date"], reverse=True)
+
+def create_savings_account(year, month, day, category, name, description, percentage):
+    """Create a savings account with a share of the monthly savings. True if Prolog accepted it."""
+    goal = "register_saving_account(%d, %d, %d, %s, %s, %s, %g)" % (
+        year, month, day,
+        atom(category),
+        string(name),
+        string(description),
+        float(percentage))
+    return query_one(goal) is not None
+
+def delete_savings_account(year, month, day, category, name):
+    """Delete a savings account (only possible with balance 0). True if Prolog accepted it."""
+    goal = "delete_saving_account(%d, %d, %d, %s, %s)" % (
+        year, month, day,
+        atom(category), string(name))
+    return query_one(goal) is not None
+
+def transfer_funds(year, month, day, source , destination, amount):
+    """source / target: (category, subname) of each account."""
+    goal = "create_transfer(%d, %d, %d, %s, %s, %s, %s, %g)" % (
+        year, month, day,
+        atom(source[0]), string(source[1]),
+        atom(destination[0]), string(destination[1]),
+        float(amount))
+    return query_one(goal) is not None
+
+def adjust_savings(year,  month, day, amount):
+    """Register a manual adjustment (+ or -) of the savings. True if Prolog accepted it."""
+    return query_one("register_change_saving(%d, %d, %d, %s)" % (year,  month, day, amount)) is not None
+
+def delete_savings_adjustment(year,  month, day, amount):
+    """Delete a manual adjustment. The amount must be written exactly as it was registered (50 is not 50.0)."""
+    return query_one("delete_change(%d, %d, %d, %s)" % (year,  month, day, amount)) is not None
+
+# ALERTS AND DATA FILES
+def alerts(year, month, types = None):
+    """Alerts of the month [{'level', 'code', 'message'}], errors first. `types` keeps only those alert codes."""
+    rows = get_all_results("alert(%d, %d, N, _C0, M), term_to_atom(_C0, C)" % (year, month))
+    order = {"error": 0, "warn": 1}
+    alerts = [{"level": str(f["N"]), "code": str(f["C"]), "message": f["M"]} for f in rows]
+    if types:
+        alerts = [a for a in alerts if a["code"].split("(")[0] in types]
+    return sorted(alerts, key=lambda a: order.get(a["level"], 2))
+
+def data_status():
+    """For each data file: how many rows Prolog holds and whether the file exists in data/."""
+    output = []
+    for file, what, goals in DATA_FILES:
+        rows = sum(len(get_all_results(g)) for g in goals)
+        output.append({"file": file, "what": what, "rows": rows, "saved": (ROOT/"data"/file).exists()})
+    return output
+
+# SAVINGS PLAN
+def _priorities_to_prolog(priorities):
+    return "[" + "," .join("%s-%s" % (atom(c), repr(float(p))) for c, p in priorities) + "]"
+
+def duration_in_months(years, months):
+    """Years + months as a total number of months (None if the duration is empty or invalid)."""
+    r = query_one("plan_duration_months(%d, %d, Total)" % (years, months))
+    return r["Total"] if r else None
+
+def is_valid_plan(goal_amount, months, priorities):
+    """True if Prolog accepts the goal amount, the duration and the cut priorities."""
+    goal = "valid_savings_plan(%s, %d, %s)" % (repr(float(goal_amount)), months, _priorities_to_prolog(priorities))
+    return query_one(goal) is not None
+
+def savings_plan(year, month, goal_amount, months, priorities):
+    """Plan to reach the goal: amounts, status and the cuts per category. None if Prolog cannot compute it."""
+    args = "%d, %d, %s, %d, %s" % (year, month, repr(float(goal_amount)), months, _priorities_to_prolog(priorities))
+    r = query_one("savings_plan(%s, Needed, Average, Gap, Remaining, Status, Extra)" % args)
+    if r is None:
+        return None
+    base = query_one("savings_plan_window_size(%d, %d, Size)" % (year, month))
+    cuts = []
+    for f in get_all_results("savings_plan_cut(%s, Cat, Spent, Cut, Available)" % args):
+        cuts.append({"category": str(f["Cat"]), "spent": f["Spent"], "cut": f["Cut"], "maximum": f["Available"], "new": f["Spent"] - f["Cut"]})
+    return {"needed": r["Needed"], "average": r["Average"], "gap": r["Gap"], "remaining": r["Remaining"], "status": str(r["Status"]), "extra": r["Extra"], "base_months": base["Size"] if base else 0,
+            "cuts": cuts}

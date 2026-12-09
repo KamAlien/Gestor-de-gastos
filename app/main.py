@@ -1,4 +1,3 @@
-import base64
 import streamlit as st
 import puente_prolog as pl
 from config.screen.styles import apply_screen_style
@@ -32,26 +31,23 @@ img[data-testid="stLogo"],
 </style>
 """, unsafe_allow_html=True)
 
-@st.cache_resource  # se ejecuta una vez por session del servidor no en cada clic
-def arrancar():
-    pl.iniciar() #consulta el .pl y carga los datos
+@st.cache_resource
+def start_app():
+    pl.start()
     return True
 
-arrancar()
+start_app()
 
 pg = st.navigation({
-    "INICO": [st.Page("pages/0_bienvenida.py", title="Bienvenida", default=True)],
-    "Registro": [st.Page("pages/1_gastos.py", title="Gastos"),
-                 st.Page("pages/2_ingresos.py", title="Ingresos")],
-    "Analisis": [st.Page("pages/3_historial.py", title="Historial"),
-                 st.Page("pages/4_informe.py", title="Informe")],
-    "Configuracion": [st.Page("pages/7_categoria.py", title= "Categorias"),
-                      st.Page("pages/8_cuentas_ahorro.py", title = "Cuentas de Ahorros"),
-                      st.Page("pages/5_plan_ahorro.py", title="Plan de ahorro"),
-                      st.Page("pages/6_Reglas.py", title="Reglas"),
-                      st.Page("pages/9_perfil.py", title= "Perfil")],
+    "INICIO": [st.Page("pages/0_welcome.py", title="Bienvenida", default=True)],
+    "Registro": [st.Page("pages/1_expenses.py", title="Gastos"),
+                 st.Page("pages/2_incomes.py", title="Ingresos")],
+    "Anílisis": [st.Page("pages/3_history.py", title="Historial"),
+                 st.Page("pages/4_report.py", title="Informe")],
+    "Configuración": [st.Page("pages/7_categories.py", title= "Categorias"),
+                      st.Page("pages/8_savings_accounts.py", title = "Cuentas de Ahorros"),
+                      st.Page("pages/5_savings_plan.py", title="Plan de ahorro"),
+                      st.Page("pages/6_rules.py", title="Reglas"),
+                      st.Page("pages/9_profile.py", title= "Perfil")],
 })
 pg.run()
-
-#usuario = pl.obtener_usuario()
-#st.caption(f"Hola, {usuario[0]}" if usuario else "Hola")

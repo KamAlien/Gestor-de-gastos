@@ -1,18 +1,16 @@
 :- encoding(utf8).
-%=========================================================================================
-% OPERACIONES SOBRE CATEGORIAS: aqui es donde se modifican los hechos (assert / retract)
-% Patron: primero se VALIDA (rules/valid_category.pl), despues se modifica.
-% Si la validacion falla, no se toca nada.
-%=========================================================================================
-:- ensure_loaded('../datos').
-:- ensure_loaded('../rules/valid_category').
-:- ensure_loaded(classification).
+
 :- ensure_loaded(expenses).
-:- ensure_loaded('persistence/persistence_categories').
+:- ensure_loaded('../datos').
+:- ensure_loaded(classification).
+:- ensure_loaded('../rules/valid_category').
 :- ensure_loaded('persistence/persistence_expenses').
+:- ensure_loaded('persistence/persistence_categories').
 :- ensure_loaded('persistence/persistence_classification').
 
-
+%======================================================================================================================================
+% OPERATIONS ON CATEGORIES
+%======================================================================================================================================
 
 create_category(Category, Description):-
     valid_create_category(Category, Description),
