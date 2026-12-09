@@ -50,13 +50,13 @@ savings_plan_window_size(Year, Month, Size):-
     length(Window, Size).
 
 plan_month_income(Year, Month, Value):-
-    (total_ingresos(Year, Month, V) -> Value = V ; Value = 0 ).
+    (total_incomes(Year, Month, V) -> Value = V ; Value = 0 ).
 plan_month_expenses(Year, Month, Value):-
-    (total_gastos(Year, Month, V) -> Value = V ; Value = 0).
+    (total_expenses(Year, Month, V) -> Value = V ; Value = 0).
 plan_month_saving(Year, Month, Value):-
     (total_month_saving(Year, Month, V) -> Value = V; Value = 0).
 plan_month_category(Category, Year, Month, Value):-
-(total_gasto_por_categoria(Category, Year, Month, V) -> Value = V ; Value = 0).
+(expense_by_category(Category, Year, Month, V) -> Value = V ; Value = 0).
 
 plan_mean(Values, Mean):-
     sum_list(Values, Total),

@@ -17,7 +17,7 @@ total_ingreso_por_tipo(Tipo, Year, Month, Total):-
 %===========================================================================================================================
 % TOTAL INCOME
 %===========================================================================================================================
-total_ingresos(Year, Month, Total):-
+total_incomes(Year, Month, Total):-
     findall(Monto, incomes(Year, Month, _, _, Monto, _), Lista),
     sum_list(Lista, Total).
 

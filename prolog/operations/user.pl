@@ -62,7 +62,7 @@ delete_categories(Category):-
     delete_category(Category).
 
 suggest_category(Description, General_Description, Category):-
-    classify_expense(Description, General_Description, Category),
+    classify_expense(Description, General_Description, Suggested),
     ((Suggested == pendiente; categories(Suggested, _, _))
     -> Category = Suggested
     ; Category = pendiente

@@ -11,11 +11,11 @@
 % THE MONTH'S SAVINGS FELL BELOW ITS GOAL (ONLY IF THERE WAS INCOME).
 %==================================================================================================================
 alert(Year, Month, warn, low_savings, Message):-
-    total_ingresos(Year, Month, Income),
+    total_incomes(Year, Month, Income),
     Income > 0,
     categories(ahorro, _, Goal),
     Goal > 0,
-    porcentaje_ahorro(Year, Month, Percent),
+    savings_percentage(Year, Month, Percent),
     Percent < Goal,
     format(string(Message), "Ahorraste ~0f% del ingreso y la meta es ~w.%", [Percent, Goal]).
 

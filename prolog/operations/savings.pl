@@ -11,8 +11,8 @@
 %======================================================================================================================================================
 
 total_month_saving(Year, Month, Total):-
-    total_gastos(Year, Month, Expenses),
-    total_ingresos(Year, Month, Incomes),
+    total_expenses(Year, Month, Expenses),
+    total_incomes(Year, Month, Incomes),
     findall(S, savings_adjustments(Year, Month, _, S), List_changes),
     sum_list(List_changes, Change),
     Total is Incomes - Expenses + Change.
@@ -48,8 +48,8 @@ compare_savings(Year, Month, Rest, Message):-
 % SAVINGS PERCENTAGE
 %=======================================================================================================================================================
 
-porcentaje_ahorro(Year, Month, Porcentaje):-
-    total_ingresos(Year, Month, Total),
+savings_percentage(Year, Month, Porcentaje):-
+    total_incomes(Year, Month, Total),
     (Total =:= 0
     -> Porcentaje is 0.0
     ;

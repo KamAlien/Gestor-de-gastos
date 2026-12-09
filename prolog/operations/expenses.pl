@@ -33,7 +33,7 @@ delete_expense(Year, Month, Day, Description, Amount, Category, General_Descript
 %====================================================================================================================================
 % TOTAL EXPENSES BY CATEGORY
 %===========================================================================================================================
-total_gasto_por_categoria(Categoria, Year, Month, Total):-
+expense_by_category(Categoria, Year, Month, Total):-
     findall(Monto, expenses_amount(Year, Month, _, _, Monto, Categoria), Lista),
     sum_list(Lista, Total).
 
@@ -42,7 +42,7 @@ total_gasto_por_categoria(Categoria, Year, Month, Total):-
 % TOTAL EXPENSES
 %===========================================================================================================================
 
-total_gastos(Year, Month, Total):-
+total_expenses(Year, Month, Total):-
 findall(Monto, expenses_amount(Year, Month, _, _, Monto, _), Lista),
 sum_list(Lista, Total).
 
@@ -57,18 +57,18 @@ compare_expenses(Year, Month, Rest, Message):-
 % EXPENSE PERCENTAGE
 %====================================================================================================================================
 % EXPENSE PERCENTAGE BY CATEGORY
-porcentaje_gasto_por_categoria(Category, Year, Month, Porcentaje):-
-    total_ingresos(Year, Month, Total),
+spending_percentage_by_category(Category, Year, Month, Porcentaje):-
+    total_incomes(Year, Month, Total),
     Total > 0,
-    total_gasto_por_categoria(Category, Year, Month, Gasto),
+    expense_by_category(Category, Year, Month, Gasto),
     Porcentaje is (Gasto / Total) * 100.
 
 
 % TOTAL EXPENSE PERCENTAGE
-porcentaje_gasto_total(Year, Month, Porcentaje):-
-    total_ingresos(Year, Month, Total),
+total_spending_percentage(Year, Month, Porcentaje):-
+    total_incomes(Year, Month, Total),
     Total > 0,
-    total_gastos(Year, Month, Gastos),
+    total_expenses(Year, Month, Gastos),
     Porcentaje is (Gastos / Total) * 100.
 
 
