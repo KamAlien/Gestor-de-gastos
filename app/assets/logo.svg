@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="100" viewBox="0 0 400 100">
+  
+  <g transform="translate(10, 5)">
+    
+    <g fill="none" stroke-width="16" transform="translate(45, 45) rotate(-90)">
+      <circle cx="0" cy="0" r="35" stroke="#2F4BDB" stroke-dasharray="106.15 219.91"></circle>
+      <circle cx="0" cy="0" r="35" stroke="#E8833A" stroke-dasharray="62.2 219.91" stroke-dashoffset="-109.95"></circle>
+      <circle cx="0" cy="0" r="35" stroke="#0E9F6E" stroke-dasharray="40.3 219.91" stroke-dashoffset="-172.15"></circle>
+    </g>
+    
+    
+    <text x="100" y="45" fill="#FFFFFF" font-family="-apple-system, BlinkMacSystemFont, &#39;Segoe UI&#39;, Roboto, sans-serif" font-size="46" font-weight="900" letter-spacing="-1">GESTOR</text>
+    
+    
+    <text x="102" y="78" fill="#94A3B8" font-family="-apple-system, BlinkMacSystemFont, &#39;Segoe UI&#39;, Roboto, sans-serif" font-size="24" font-weight="700" letter-spacing="3.5">50 · 30 · 20</text>
+  </g>
+</svg>
