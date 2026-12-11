@@ -50,3 +50,6 @@
 
 % settings
 :- ensure_loaded('prolog/confing/test_classification').
+
+% type
+:- ensure_loaded('prolog/type/test_types_categories').

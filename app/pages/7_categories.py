@@ -134,6 +134,8 @@ with c4:
             if create:
                 if not name.strip():
                     st.session_state["notice"] = ("error", "**No se creó.** El nombre no puede estar vacío.")
+                elif not description.strip():
+                    st.session_state["notice"] = ("error", "**No se creó.** La descripción no puede estar vacía.")
                 elif pl.create_category(name.strip().lower(), description.strip()):
                     st.session_state["notice"] = ("success", f"Categoría «{name.strip().lower()}» creada en 0%. Dale un porcentaje abajo.")
                 else:

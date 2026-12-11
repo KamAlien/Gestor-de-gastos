@@ -15,7 +15,7 @@ compare_result(Rest, Message):-
 
 compare_result(Rest, Message):-
     Rest =:= 0,
-    format(string(Message), "Se es lo mismo que el mes pasado", []).
+    format(string(Message), "El porciento de ahorro es el mismo que el mes pasado", []).
 
 compare_with_lastmonth(Table_1, Table_2, Year, 1, Rest, Message):- 
     LastMonth = 12,
