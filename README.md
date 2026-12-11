@@ -4,13 +4,6 @@
 
 Aplicación para llevar el control de las finanzas personales, desarrollada como proyecto final de **Programación Declarativa**. Toda la lógica está escrita en **Prolog** y la interfaz en **Streamlit**.
 
-| | |
-|---|---|
-| **Autora** | [tu nombre] |
-| **Grupo** | [tu grupo] |
-| **Profesora** | [nombre de la profesora] |
-| **Entrega** | 11 de diciembre |
-
 ---
 
 ## 📖 1. Descripción
@@ -354,15 +347,15 @@ Con los datos de prueba de marzo de 2026 que hay en `prolog/datos.pl` (ingresos 
 - [x] Hechos básicos de gastos e ingresos
 - [x] Totales, porcentajes y dinero restante
 - [x] Comparación con el mes anterior (gastos, ingresos y ahorro)
-- [ ] Cuenta de ahorro con ajustes
-- [ ] Día de mayor gasto e historial con filtros
-- [ ] Alertas
-- [ ] Reglas configurables y guardado en archivo
-- [ ] Varias cuentas de ahorro con reparto por porcentaje
-- [ ] Planificador de metas de ahorro
-- [ ] Interfaz en Streamlit
-- [ ] Pruebas
-- [ ] Informe final y exposición
+- [x] Cuenta de ahorro con ajustes
+- [x] Día de mayor gasto e historial con filtros
+- [x] Alertas
+- [x] Reglas configurables y guardado en archivo
+- [x] Varias cuentas de ahorro con reparto por porcentaje
+- [x] Planificador de metas de ahorro
+- [x] Interfaz en Streamlit
+- [x] Pruebas
+- [x] Informe final y exposición
 
 ---
 
